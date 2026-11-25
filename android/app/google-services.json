@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "86951215949",
+    "project_id": "food-to-go-ba713",
+    "storage_bucket": "food-to-go-ba713.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:86951215949:android:35b528671279835c83ad04",
+        "android_client_info": {
+          "package_name": "com.example.food_to_go"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDVxswTkyvhK6_hOYeaA9xSc26NNkinIKc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

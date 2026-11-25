@@ -1,6 +1,6 @@
 
 import 'package:flutter/material.dart';
-
+import '../services/auth_service.dart';
 import '../viewmodels/food_to_go_viewmodel.dart';
 import '../widgets/low_fi_card.dart';
 import 'menu_screen.dart';
@@ -43,6 +43,11 @@ class HomeScreen extends StatelessWidget {
               );
             },
           ),
+          IconButton(
+            tooltip: 'Logout',
+            icon: const Icon(Icons.logout, color: Colors.black),
+            onPressed: () => AuthService().logout(),
+          )
         ],
       ),
       body: ListView(
