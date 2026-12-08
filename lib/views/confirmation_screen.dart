@@ -1,11 +1,13 @@
+
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/order_ticket.dart';
 import '../viewmodels/food_to_go_viewmodel.dart';
 import '../widgets/low_fi_card.dart';
-import 'tickets_screen.dart';
 
-class ConfirmationScreen extends StatelessWidget {
+class ConfirmationScreen extends StatefulWidget {
   final OrderTicket ticket;
   final FoodToGoViewModel viewModel;
 
@@ -16,7 +18,43 @@ class ConfirmationScreen extends StatelessWidget {
   });
 
   @override
+  State<ConfirmationScreen> createState() =>
+      _ConfirmationScreenState();
+}
+
+class _ConfirmationScreenState extends State<ConfirmationScreen> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Automatically return home after 7 seconds.
+    _timer = Timer(
+      const Duration(seconds: 7),
+      _returnHome,
+    );
+  }
+
+  void _returnHome() {
+    if (!mounted) return;
+
+    Navigator.popUntil(
+      context,
+      (route) => route.isFirst,
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final ticket = widget.ticket;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('ORDER CONFIRMATION'),
@@ -32,8 +70,11 @@ class ConfirmationScreen extends StatelessWidget {
                 const Icon(
                   Icons.check_circle_outline,
                   size: 65,
+                  color: Colors.green,
                 ),
+
                 const SizedBox(height: 16),
+
                 const Text(
                   'Order Placed!',
                   style: TextStyle(
@@ -41,14 +82,25 @@ class ConfirmationScreen extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
+
                 const SizedBox(height: 12),
-                const Text('Your order ticket has been saved.'),
-                const Divider(color: Colors.black),
+
+                const Text(
+                  'Your order ticket has been saved.',
+                  textAlign: TextAlign.center,
+                ),
+
+                const Divider(),
+
                 const Text(
                   'YOUR TICKET NUMBER',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
+
                 const SizedBox(height: 6),
+
                 SelectableText(
                   ticket.ticketId,
                   style: const TextStyle(
@@ -56,12 +108,15 @@ class ConfirmationScreen extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 12),
+
+                const SizedBox(height: 16),
+
                 ...ticket.items.map((item) {
                   return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      mainAxisAlignment:
+                          MainAxisAlignment.spaceBetween,
                       children: [
                         Expanded(
                           child: Text(
@@ -75,44 +130,60 @@ class ConfirmationScreen extends StatelessWidget {
                     ),
                   );
                 }),
-                const Divider(color: Colors.black),
-                Text(
-                  'TOTAL: PHP ${ticket.total.toStringAsFixed(2)}',
-                  style: const TextStyle(
+
+                const Divider(),
+
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'TOTAL',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      'PHP ${ticket.total.toStringAsFixed(2)}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 12),
+
+                const Text(
+                  'Status: PENDING',
+                  style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 18,
                   ),
                 ),
-                const SizedBox(height: 8),
-                const Text('Status: PENDING'),
+
                 const SizedBox(height: 20),
+
                 SizedBox(
                   width: double.infinity,
-                  child: WireframeButton(
-                    label: 'VIEW MY TICKETS',
-                    onPressed: () {
-                      Navigator.pushAndRemoveUntil(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => TicketsScreen(
-                            viewModel: viewModel,
-                          ),
-                        ),
-                        (route) => route.isFirst,
-                      );
-                    },
+                  child: ElevatedButton(
+                    onPressed: _returnHome,
+                    child: const Padding(
+                      padding: EdgeInsets.all(14),
+                      child: Text('OK'),
+                    ),
                   ),
                 ),
-                SizedBox(
-                  width: double.infinity,
-                  child: WireframeButton(
-                    label: 'BACK TO HOME',
-                    onPressed: () {
-                      Navigator.popUntil(
-                        context,
-                        (route) => route.isFirst,
-                      );
-                    },
+
+                const SizedBox(height: 8),
+
+                Text(
+                  'Returning to Home automatically in 7 seconds.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurfaceVariant,
                   ),
                 ),
               ],

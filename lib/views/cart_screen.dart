@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../viewmodels/food_to_go_viewmodel.dart';
@@ -40,14 +41,11 @@ class CartScreen extends StatelessWidget {
                       style: TextStyle(fontSize: 18),
                     ),
                     const SizedBox(height: 12),
-                    WireframeButton(
-                      label: 'Continue Shopping',
+                    OutlinedButton(
                       onPressed: () {
-                        Navigator.popUntil(
-                          context,
-                          (route) => route.isFirst,
-                        );
+                        Navigator.pop(context);
                       },
+                      child: const Text('Continue Shopping'),
                     ),
                   ],
                 ),
@@ -58,60 +56,86 @@ class CartScreen extends StatelessWidget {
           return Column(
             children: [
               Expanded(
-                child: ListView(
+                child: ListView.builder(
                   padding: const EdgeInsets.all(16),
-                  children: items.map((item) {
+                  itemCount: items.length,
+                  itemBuilder: (context, index) {
+                    final item = items[index];
+
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: LowFiCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            // FOOD NAME AND REMOVE X
+
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    item.food.name,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 17,
+                                    ),
+                                  ),
+                                ),
+
+                                IconButton(
+                                  tooltip: 'Remove item',
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(),
+                                  onPressed: () async {
+                                    await viewModel.removeFromCart(
+                                      item.food.id,
+                                    );
+                                  },
+                                  icon: const Icon(
+                                    Icons.close,
+                                    color: Colors.red,
+                                  ),
+                                ),
+                              ],
+                            ),
+
                             Text(
-                              item.food.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 17,
+                              item.food.outlet,
+                              style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                             ),
-                            Text(item.food.outlet),
+
+                            const SizedBox(height: 10),
+
                             Text(
-                              'PHP ${item.food.price.toStringAsFixed(2)} each',
+                              'Price: PHP ${item.food.price.toStringAsFixed(2)}',
                             ),
+
                             Text(
-                              'Subtotal: PHP ${item.subtotal.toStringAsFixed(2)}',
+                              'Quantity: ${item.quantity}',
                             ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              crossAxisAlignment: WrapCrossAlignment.center,
+
+                            const Divider(),
+
+                            Row(
+                              mainAxisAlignment:
+                                  MainAxisAlignment.spaceBetween,
                               children: [
-                                OutlinedButton(
-                                  onPressed: () {
-                                    viewModel.decreaseQuantity(
-                                      item.food.id,
-                                    );
-                                  },
-                                  child: const Text('-'),
+                                const Text(
+                                  'Subtotal',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
-                                Text('${item.quantity}'),
-                                OutlinedButton(
-                                  onPressed: () {
-                                    viewModel.increaseQuantity(
-                                      item.food.id,
-                                    );
-                                  },
-                                  child: const Text('+'),
-                                ),
-                                TextButton(
-                                  onPressed: () {
-                                    viewModel.removeFromCart(
-                                      item.food.id,
-                                    );
-                                  },
-                                  child: const Text(
-                                    'Remove',
-                                    style: TextStyle(color: Colors.black),
+                                Text(
+                                  'PHP ${item.subtotal.toStringAsFixed(2)}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
                                   ),
                                 ),
                               ],
@@ -120,15 +144,20 @@ class CartScreen extends StatelessWidget {
                         ),
                       ),
                     );
-                  }).toList(),
+                  },
                 ),
               ),
+
+              // MAIN CART TOTAL AND CHECKOUT
+
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   border: Border(
-                    top: BorderSide(color: Colors.black),
+                    top: BorderSide(
+                      color: Theme.of(context).dividerColor,
+                    ),
                   ),
                 ),
                 child: Column(
@@ -141,9 +170,10 @@ class CartScreen extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    WireframeButton(
-                      label: 'Place Order',
+
+                    const SizedBox(height: 12),
+
+                    ElevatedButton(
                       onPressed: () async {
                         final ticket = await viewModel.placeOrder();
 
@@ -159,6 +189,10 @@ class CartScreen extends StatelessWidget {
                           ),
                         );
                       },
+                      child: const Padding(
+                        padding: EdgeInsets.all(14),
+                        child: Text('Place Order'),
+                      ),
                     ),
                   ],
                 ),
