@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 class LowFiCard extends StatelessWidget {
@@ -10,12 +11,16 @@ class LowFiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: Colors.black54),
+        color: colors.surface,
+        border: Border.all(
+          color: colors.outline,
+        ),
         borderRadius: BorderRadius.circular(4),
       ),
       child: child,
@@ -28,17 +33,21 @@ class WireframeImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
       width: 65,
       height: 65,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: Colors.black54),
+        color: colors.surfaceContainerHighest,
+        border: Border.all(
+          color: colors.outline,
+        ),
       ),
-      child: const Icon(
+      child: Icon(
         Icons.image_outlined,
-        color: Colors.black54,
+        color: colors.onSurfaceVariant,
         size: 30,
       ),
     );
@@ -57,11 +66,15 @@ class WireframeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return OutlinedButton(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
-        foregroundColor: Colors.black,
-        side: const BorderSide(color: Colors.black),
+        foregroundColor: colors.onSurface,
+        side: BorderSide(
+          color: colors.outline,
+        ),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.zero,
         ),

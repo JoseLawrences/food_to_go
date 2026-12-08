@@ -1,8 +1,11 @@
+
 import 'package:flutter/material.dart';
 
 import '../viewmodels/food_to_go_viewmodel.dart';
 import '../widgets/low_fi_card.dart';
+
 import 'cart_screen.dart';
+import 'sub_cart_screen.dart';
 
 class MenuScreen extends StatelessWidget {
   final FoodToGoViewModel viewModel;
@@ -25,7 +28,7 @@ class MenuScreen extends StatelessWidget {
           AnimatedBuilder(
             animation: viewModel,
             builder: (context, child) {
-              return TextButton(
+              return TextButton.icon(
                 onPressed: () {
                   Navigator.push(
                     context,
@@ -36,9 +39,9 @@ class MenuScreen extends StatelessWidget {
                     ),
                   );
                 },
-                child: Text(
+                icon: const Icon(Icons.shopping_cart_outlined),
+                label: Text(
                   'Cart (${viewModel.cartCount})',
-                  style: const TextStyle(color: Colors.black),
                 ),
               );
             },
@@ -56,8 +59,11 @@ class MenuScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Text('Select food and add it to your cart.'),
+          const Text(
+            'Select food and add it to your order.',
+          ),
           const SizedBox(height: 16),
+
           ...foods.map((food) {
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -66,6 +72,7 @@ class MenuScreen extends StatelessWidget {
                   children: [
                     const WireframeImage(),
                     const SizedBox(width: 12),
+
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,6 +91,7 @@ class MenuScreen extends StatelessWidget {
                         ],
                       ),
                     ),
+
                     AnimatedBuilder(
                       animation: viewModel,
                       builder: (context, child) {
@@ -98,28 +106,25 @@ class MenuScreen extends StatelessWidget {
                                 : Icons.favorite_border,
                             color: viewModel.isFavorite(food.id)
                                 ? Colors.red
-                                : Colors.black,
+                                : null,
                           ),
                         );
                       },
                     ),
+
                     WireframeButton(
                       label: 'Add',
                       onPressed: () async {
-                        await viewModel.addToCart(food);
+                        // Prepare the temporary cart.
+                        await viewModel.startDraft(food);
 
                         if (!context.mounted) return;
 
-                        ScaffoldMessenger.of(context)
-                          ..hideCurrentSnackBar()
-                          ..showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                '${food.name} added to cart',
-                              ),
-                              duration: const Duration(seconds: 1),
-                            ),
-                          );
+                        // Open the temporary cart tray.
+                        await SubCartScreen.show(
+                          context,
+                          viewModel,
+                        );
                       },
                     ),
                   ],

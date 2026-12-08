@@ -1,158 +1,269 @@
+
 # Food to Go — Flutter Food Ordering Application
 
 ## 1. Project Overview
 
-**Food to Go** is a Flutter-based food ordering application prototype designed for college students who want an easier way to order food from their campus canteen.
+Food to Go is a Flutter-based food ordering application prototype designed for college students who want an easier way to order food from their campus canteen.
 
-The main idea behind this project is to make food ordering more convenient, especially for students who have limited time between classes and would rather spend less time waiting in line.
+The main purpose of the application is to make food ordering more convenient, especially for students who have limited time between classes and want to spend less time waiting in line.
 
-Through the application, students can browse different canteen outlets, check available food items and prices, add their selections to a shopping cart, save their favorite foods, and place sample orders.
+Through the application, students can browse different canteen outlets, view available food items, adjust their selected food quantities, manage their shopping cart, save favorite foods, and place sample orders.
 
-The application also generates order tickets that students can use to review their orders and monitor their current order status.
+The application also generates order tickets that users can review and manage through the My Tickets section.
 
-Although this is still a prototype, the application already includes working navigation, functional buttons, state management, and local data storage. This allows important information, such as favorites, cart items, and order tickets, to remain saved even after closing and reopening the application.
+Food to Go uses the Model-View-ViewModel (MVVM) approach to organize its application structure. It also uses SharedPreferences and JSON to store important application information locally.
 
 ## 2. Main Objectives
 
 The main objectives of Food to Go are:
 
-- To create a simple and easy-to-understand food ordering interface.
-- To provide students with access to different canteen outlets and their menus.
-- To allow users to add, remove, and manage food items in their shopping cart.
-- To calculate the total price automatically based on the selected items and quantities.
-- To provide a Favorites feature where users can save food items they frequently order.
-- To generate order tickets after successfully placing an order.
-- To allow users to monitor and manage their generated order tickets.
-- To save important application data locally so that it remains available after restarting the application.
-- To organize the project using the Model-View-ViewModel (MVVM) approach.
+- To create a simple and user-friendly food ordering interface.
+- To display different canteen outlets in an organized grid layout.
+- To allow users to browse food items from their selected outlets.
+- To provide a temporary cart where users can adjust quantities before confirming their selections.
+- To provide a main shopping cart for reviewing committed food items.
+- To calculate item subtotals and the overall order total automatically.
+- To allow users to save their favorite food items.
+- To generate order tickets after placing an order.
+- To provide active and archived ticket management.
+- To support soft deletion and permanent deletion of order tickets.
+- To provide light and dark grayscale appearance settings.
+- To save important information locally.
+- To organize the application using the MVVM architecture.
 
-## 3. Main Features and Their Functions
+## 3. Main Features
 
-### 3.1 Home Screen
+### 3.1 Dashboard / Home Screen
 
-The Home Screen serves as the main page of the application.
+The Dashboard serves as the main page of the application.
 
-It displays the available canteen outlets, allowing students to choose where they want to order their food.
+It displays the available canteen outlets in a two-column grid layout instead of the previous vertical list.
 
-It also provides access to other important sections, such as Favorites, Shopping Cart, and Order Tickets.
+Each outlet has a View Menu button that allows users to browse its available food items.
 
-**Main purpose:** To give users one central location where they can access the application's main features.
+The dashboard also provides access to the shopping cart and logout function.
 
-### 3.2 Canteen Menu
+The bottom navigation bar contains four main sections:
 
-After selecting an outlet, the application displays its available food items.
+- Home
+- Favorites
+- My Tickets
+- Settings
 
-Each food item includes its name, description, and price. Users can also add food items directly to their cart or mark them as favorites.
+Main purpose: To provide users with a central location for accessing the application's main features.
 
-For example, selecting WaffleTime displays its available waffle products instead of showing the menus from other outlets.
+### 3.2 Available Outlets
 
-**Main purpose:** To make browsing and selecting food easier without mixing the products from different outlets.
+The application currently contains three sample canteen outlets:
 
-### 3.3 Food Details Screen
+- WaffleTime
+- Burp’nGo
+- Coffee Shop
 
-The Food Details Screen provides additional information about a selected food item.
+These outlets are displayed using a grid layout.
 
-Users can view its name, description, outlet, and price. From this screen, they can also add the food item to their cart or save it to their favorites.
+Users can select an outlet to view its available food items.
 
-**Main purpose:** To let users review their food selection before adding it to their order.
+Main purpose: To organize the available canteen outlets and make browsing easier.
 
-### 3.4 Shopping Cart
+### 3.3 Menu Screen
 
-The Shopping Cart contains all the food items selected by the user.
+After selecting an outlet, users are directed to its corresponding Menu Screen.
+
+Each food item displays:
+
+- Food name
+- Description
+- Price
+- Favorite button
+- Add button
+
+The menu only displays food items belonging to the selected outlet.
+
+When a user presses Add, the application opens the Temporary Cart instead of immediately adding the item to the main shopping cart.
+
+Main purpose: To allow users to browse food items and prepare their selections before committing them to the main cart.
+
+### 3.4 Temporary Cart
+
+The Temporary Cart is a new feature that allows users to adjust the quantity of a selected food item before adding it to their main shopping cart.
+
+It appears as a modal bottom sheet when the user presses the Add button from the Menu Screen.
 
 Users can:
-- Add more food items.
-- Increase or decrease item quantities.
-- Remove unwanted items.
-- View the subtotal of individual items.
-- See the overall order total.
 
-The total price automatically changes whenever the user modifies the quantity or removes an item.
+- View the selected food item.
+- View its outlet and individual price.
+- Increase the quantity.
+- Decrease the quantity.
+- View the calculated subtotal.
+- Press Add to Cart to confirm the selection.
 
-**Main purpose:** To give students a place to review and manage their orders before checking out.
+The Temporary Cart also checks whether the selected food item already exists in the main cart.
 
-### 3.5 Favorites System
+If the item already exists, the temporary cart starts with its previously saved quantity.
 
-The Favorites feature allows users to save food items they frequently order or want to purchase later.
+When the user confirms the selection, the main cart is updated with the new quantity instead of creating another entry for the same food item.
 
-Instead of searching through the canteen menus again, users can simply open the Favorites Screen to view their saved items.
+Main purpose: To let users adjust their food selections before committing them to the main shopping cart.
 
-Users can also remove items from their favorites or add them directly to their shopping cart.
+### 3.5 Main Shopping Cart
 
-The favorite list is saved locally, so the selected items remain available even after restarting the application.
+The Main Shopping Cart displays all food items that have been successfully committed through the Temporary Cart.
 
-**Main purpose:** To make frequently ordered food easier to access and reduce the need to browse through the menus repeatedly.
+Unlike the previous version, the main cart no longer contains plus and minus quantity adjustment buttons.
 
-### 3.6 Order Confirmation
+Each item displays:
 
-After reviewing their shopping cart, users can proceed with placing their order.
+- Food name
+- Canteen outlet
+- Individual price
+- Selected quantity
+- Item subtotal
+- Remove button
 
-Once the order is submitted, the application generates a unique ticket ID and records the selected food items, quantities, prices, total amount, and date of creation.
+The remove button is represented by an X icon located at the upper-right portion of the item card.
 
-The Confirmation Screen then displays the order information and generated ticket number.
+The overall order total is automatically calculated based on the committed items.
 
-**Main purpose:** To provide users with confirmation that their sample order has been successfully recorded by the application.
+Users can press Place Order to generate an order ticket.
 
-### 3.7 Order Ticket Management
+Main purpose: To provide a final review of the selected food items before placing an order.
 
-The Order Ticket System allows users to view and manage their previously generated tickets.
+### 3.6 Favorites
 
-Each ticket contains:
-- A unique ticket ID.
-- The date and time the order was created.
-- The names of the ordered food items.
-- The selected quantities.
-- Individual food prices.
-- The total order amount.
-- The current order status.
+The Favorites feature allows users to save food items that they frequently order or want to purchase later.
 
-The system also includes the following functions:
+Instead of searching through the canteen outlets again, users can access their saved food items directly through the Favorites section.
 
-**A. Order Status Cycle**
+Users can:
 
-Instead of having separate buttons for every status, the application uses one button to move the ticket through its different stages.
+- View saved food items.
+- View additional food details.
+- Remove food items from favorites.
+- Add favorite foods directly to the shopping cart.
+
+The Favorites feature is accessible through the bottom navigation bar.
+
+Main purpose: To make frequently ordered food easier to access.
+
+### 3.7 Order Confirmation
+
+After placing an order, the application generates a unique ticket ID.
+
+The Order Confirmation Screen displays:
+
+- Order confirmation message.
+- Generated ticket number.
+- Ordered food items.
+- Item quantities.
+- Item subtotals.
+- Overall order total.
+- Initial order status.
+
+The confirmation screen automatically returns to the Home Screen after seven seconds.
+
+Users can also press the OK button to return immediately.
+
+Main purpose: To confirm that the order has been successfully recorded.
+
+### 3.8 My Tickets
+
+The My Tickets section allows users to view and manage their generated order tickets.
+
+It contains two tabs:
+
+**A. Active Tickets**
+
+Displays tickets that have not been soft-deleted.
+
+Users can:
+
+- View ticket information.
+- View ordered items.
+- Check the total amount.
+- Check the current order status.
+- Update the order status.
+- Delete tickets through soft deletion.
+
+**B. Archived Tickets**
+
+Displays tickets that have been soft-deleted.
+
+Users can:
+
+- View archived ticket information.
+- Restore tickets to the Active section.
+- Permanently delete unwanted tickets.
+
+Main purpose: To provide an organized way of reviewing and managing previous orders.
+
+### 3.9 Order Status Management
+
+Each generated ticket has an order status.
 
 The status follows this sequence:
 
-Pending → Preparing → Ready → Completed → Pending
+Pending → Preparing → Ready → Completed
 
-Each time the user presses the button, the ticket automatically moves to the next status.
+Users can press the Next Status button to move the ticket to its next stage.
 
-For example:
-- Pending means the order has been placed.
-- Preparing means the order is being prepared.
-- Ready means the order is ready for pickup.
-- Completed means the order has been marked as finished.
+The status changes are simulated within the application and are not connected to an actual canteen staff system.
 
-The cycle is simulated within the application and is not connected to an actual canteen staff system.
+Main purpose: To demonstrate a basic order status tracking feature.
 
-**B. Soft Delete / Archive**
+### 3.10 Soft Delete and Permanent Delete
 
-Users can archive tickets they no longer need to see in their active ticket list.
+The application supports two types of ticket deletion.
 
-Instead of immediately removing the ticket, the application moves it to a separate Archived section.
+**A. Soft Delete**
 
-This is useful when users want to keep their previous order records without having them mixed with their active tickets.
+When users press Delete on an active ticket, the ticket is not permanently removed.
 
-**C. Restore Ticket**
+Instead, the application marks the ticket as archived.
 
-If a ticket was archived accidentally or needs to be viewed again, users can restore it.
+The ticket disappears from the Active section and becomes available in the Archived section.
 
-The restored ticket returns to the Active section with its previous order information and status.
+**B. Restore**
 
-**D. Permanent Delete**
+Users can restore an archived ticket.
 
-For tickets that users no longer want to keep, the application provides a permanent delete function.
+The ticket returns to the Active section with its original order information.
 
-Before deleting a ticket, the application displays a confirmation message to prevent accidental deletion.
+**C. Permanent Delete**
 
-Once confirmed, the selected ticket is permanently removed from the application's locally stored ticket records.
+Users can permanently remove an archived ticket.
 
-**Main purpose:** To give users more control over their order history, including updating statuses, organizing old tickets, restoring archived records, and deleting unwanted tickets.
+Before permanent deletion, the application displays a confirmation dialog.
+
+Once confirmed, the ticket is completely removed from the application's saved ticket records.
+
+Main purpose: To allow users to organize their tickets without immediately losing their order history.
+
+### 3.11 Settings and Appearance
+
+The Settings section is accessible through the bottom navigation bar.
+
+It currently contains an Appearance setting.
+
+**Dark Mode**
+
+Users can switch between:
+
+- Light Mode
+- Dark Mode
+
+Dark Mode uses a dark grayscale color scheme throughout the application.
+
+The appearance setting is saved locally using SharedPreferences.
+
+When the application is reopened, it loads the previously selected appearance.
+
+Main purpose: To provide users with control over the application's appearance.
 
 ## 4. Sample Canteen Outlets
 
-The prototype currently contains three sample canteen outlets:
+The prototype currently contains three sample canteen outlets.
 
 | Canteen Outlet | Sample Food Items |
 |---|---|
@@ -164,276 +275,271 @@ These sample products are currently stored directly in the application's source 
 
 ## 5. Technology Used
 
-The following technologies and tools were used in developing Food to Go:
-
 | Technology | Purpose |
 |---|---|
-| Flutter | Used to build the application's user interface. |
-| Dart | Main programming language used for the application. |
-| ChangeNotifier | Handles changes in application data and state. |
-| AnimatedBuilder | Updates the interface when the ViewModel's data changes. |
-| Navigator | Handles movement between application screens. |
-| MaterialPageRoute | Defines how users navigate to another screen. |
-| SharedPreferences | Stores application data locally on the device. |
-| JSON | Organizes the saved information into a format that can be stored and retrieved. |
-| Git | Tracks project changes and maintains version history. |
+| Flutter | Used to develop the application's user interface. |
+| Dart | Main programming language. |
+| Firebase Core | Initializes Firebase services. |
+| Firebase Authentication | Handles user authentication. |
+| ChangeNotifier | Handles application state changes. |
+| AnimatedBuilder | Updates the interface when ViewModel data changes. |
+| Navigator | Handles screen navigation. |
+| MaterialPageRoute | Opens application screens. |
+| SharedPreferences | Stores application information locally. |
+| JSON | Converts saved information into a format suitable for local storage. |
+| Git | Tracks project changes and version history. |
 
-### Why SharedPreferences and JSON?
+## 6. Application Architecture
 
-For this prototype, SharedPreferences was used instead of setting up an external database.
+Food to Go follows the Model-View-ViewModel (MVVM) architecture.
 
-The application converts important information into JSON before saving it. When the application starts again, the saved JSON data is retrieved and converted back into Dart objects.
-
-In simpler terms, it works like saving information in a small local storage area so the application does not have to start from zero every time it is opened.
-
-This also allows the basic features to work without requiring an internet connection.
-
-## 6. Project Structure and Code Organization
-
-The project follows an MVVM-style structure. This approach separates the application's data, user interface, and main functions into different files.
-
-The purpose is to keep the code organized and make it easier to understand, maintain, and update.
-
-### Project Directory
-
-```text
-food_to_go/
-│
-├── lib/
-│   ├── main.dart
-│   │
-│   ├── models/
-│   │   ├── food_item.dart
-│   │   ├── cart_item.dart
-│   │   └── order_ticket.dart
-│   │
-│   ├── viewmodels/
-│   │   └── food_to_go_viewmodel.dart
-│   │
-│   ├── views/
-│   │   ├── home_screen.dart
-│   │   ├── menu_screen.dart
-│   │   ├── cart_screen.dart
-│   │   ├── confirmation_screen.dart
-│   │   ├── favorites_screen.dart
-│   │   ├── food_detail_screen.dart
-│   │   └── tickets_screen.dart
-│   │
-│   └── widgets/
-│       └── low_fi_card.dart
-│
-├── pubspec.yaml
-├── analysis_options.yaml
-└── README.md
-```
+The architecture separates the application's data, interface, and application logic.
 
 ### 6.1 Model
 
-The Model contains the application's data.
+The Model contains the application's data structures.
 
-It describes what information each object should have.
+The project includes:
 
-The project uses three main model files:
-
-- **food_item.dart** — Stores information about individual food products, such as their ID, name, outlet, description, and price.
-- **cart_item.dart** — Stores the selected food item and its quantity in the shopping cart. It also calculates the subtotal.
-- **order_ticket.dart** — Stores the information for each generated order ticket, including the ticket ID, ordered items, total amount, status, and archive state. It also handles converting ticket information into JSON and retrieving it from JSON.
+- food_item.dart — Stores food item information, including its ID, name, outlet, description, and price.
+- cart_item.dart — Stores selected food items and their quantities. It also calculates item subtotals.
+- order_ticket.dart — Stores generated ticket information, ordered items, total amount, status, and archive state.
 
 ### 6.2 View
 
-The View contains the screens and visual components that users interact with.
+The View contains the screens and reusable UI components.
 
-Each screen has its own responsibility:
+The project includes:
 
-- **home_screen.dart** — Displays the available canteen outlets and main navigation options.
-- **menu_screen.dart** — Displays the food items available from the selected outlet.
-- **cart_screen.dart** — Displays the user's selected food items and manages quantities.
-- **confirmation_screen.dart** — Shows the generated ticket number and order confirmation.
-- **favorites_screen.dart** — Displays saved food items and allows users to access them directly.
-- **food_detail_screen.dart** — Displays additional information about a selected food item.
-- **tickets_screen.dart** — Displays active and archived tickets, including the status cycle, archive, restore, and delete functions.
-- **low_fi_card.dart** — Contains reusable low-fidelity UI components used to maintain a consistent interface.
+- home_screen.dart — Displays the dashboard, outlet grid, and bottom navigation.
+- menu_screen.dart — Displays food items from the selected outlet.
+- sub_cart_screen.dart — Provides temporary quantity adjustment before committing an item to the main cart.
+- cart_screen.dart — Displays committed food items, quantities, subtotals, and the overall total.
+- confirmation_screen.dart — Displays the generated order ticket for seven seconds.
+- favorites_screen.dart — Displays saved favorite food items.
+- food_detail_screen.dart — Displays additional information about a selected food item.
+- tickets_screen.dart — Displays active and archived order tickets.
+- settings_screen.dart — Provides the application's appearance settings.
+- low_fi_card.dart — Contains reusable UI components.
 
 ### 6.3 ViewModel
 
-The ViewModel acts as the connection between the Model and the View.
+The ViewModel connects the application's Models and Views.
 
-In simpler terms, it handles most of the application's important operations so that the individual screens do not have to manage all the data themselves.
+The food_to_go_viewmodel.dart file handles:
 
-The `food_to_go_viewmodel.dart` file handles:
-
-- Providing the list of available outlets and food items.
-- Filtering food items based on the selected outlet.
-- Adding and removing items from the shopping cart.
-- Increasing and decreasing food quantities.
+- Providing the available canteen outlets.
+- Providing the available food items.
+- Filtering foods according to their outlets.
+- Managing the temporary cart.
+- Adjusting temporary cart quantities.
+- Committing temporary cart selections to the main cart.
+- Adding and removing main cart items.
 - Calculating item subtotals and the overall total.
-- Adding and removing favorite food items.
-- Retrieving saved favorites.
-- Generating unique order ticket IDs.
-- Creating and maintaining order records.
-- Cycling through the different ticket statuses.
-- Archiving and restoring tickets.
+- Managing favorite food items.
+- Generating order tickets.
+- Updating order statuses.
+- Soft-deleting tickets.
+- Restoring archived tickets.
 - Permanently deleting tickets.
-- Saving and retrieving application data.
-- Notifying the interface whenever information changes.
+- Saving and loading local application data.
+- Managing the selected appearance setting.
 
-By separating these responsibilities, the application becomes easier to manage because the interface and the actual data-processing functions are not all placed inside one file.
+## 7. Local Data Storage
 
-## 7. How the Application Saves Information
+Food to Go uses SharedPreferences and JSON to store important information locally.
 
-Food to Go uses SharedPreferences together with JSON to save its information locally.
-
-The following information is stored:
+The application currently uses the following storage keys:
 
 | Storage Key | Information Saved |
 |---|---|
-| favorites | IDs of the food items saved as favorites. |
-| cart | Food item IDs and their selected quantities. |
-| tickets | Ticket IDs, ordered items, prices, totals, dates, statuses, and archive information. |
+| favorites | IDs of saved favorite food items. |
+| cart | Food item IDs and their committed quantities. |
+| tickets | Generated order ticket information, including items, totals, statuses, and archive state. |
+| darkMode | Selected light or dark appearance setting. |
 
-### How the Saving Process Works
+The Temporary Cart is not permanently saved.
 
-1. When the application starts, the ViewModel initializes SharedPreferences.
-2. The application checks if there is previously saved information.
-3. If saved information exists, the JSON data is retrieved and converted back into Dart objects.
-4. When users add favorites, modify their cart, or manage tickets, the ViewModel updates the information.
-5. The updated information is converted into JSON and saved locally.
-6. When the application is opened again, the saved information is loaded.
+It is only used to prepare a food selection before the user commits it to the main cart.
 
-This means that users do not lose their saved favorites, cart information, and order tickets simply because they closed the application.
+When the application starts, the ViewModel loads the saved information and updates the interface.
 
 ## 8. Application Navigation
 
-The application uses Flutter's built-in Navigator system to move between screens.
-
-The general navigation flow is:
+The updated application navigation follows this structure:
 
 ```text
-                 HOME SCREEN
-                      |
-        +-------------+-------------+
-        |             |             |
-        v             v             v
-       MENU        FAVORITES      TICKETS
-        |             |
-        v             v
-    FOOD ITEMS    FOOD DETAILS
-        |             |
-        +------+------+
-               |
-               v
-             CART
-               |
-               v
-      ORDER CONFIRMATION
-               |
-               v
-        TICKETS SCREEN
+                    HOME
+                     |
+          +----------+----------+
+          |          |          |
+          v          v          v
+        MENU      FAVORITES   MY TICKETS
+          |                     |
+          v                     v
+     TEMPORARY CART           ACTIVE
+          |                   ARCHIVED
+          |
+          v
+       MAIN CART
+          |
+          v
+ ORDER CONFIRMATION
+          |
+          v
+         HOME
+
+       SETTINGS
+          |
+          v
+   APPEARANCE SETTING
+     LIGHT / DARK
 ```
 
-Users can also access the Shopping Cart directly from the Home Screen or Menu Screen.
+The application uses Flutter's Navigator system for screen navigation.
 
-### How Navigation Works
-
-- `Navigator.push()` opens another screen.
-- `Navigator.pushReplacement()` replaces the current screen.
-- `MaterialPageRoute` defines the screen that will be opened.
-- `Navigator.popUntil()` returns to a previous screen based on a specified route.
-- `Navigator.pushAndRemoveUntil()` opens a new screen while removing previous navigation routes.
-
-The same ViewModel instance is passed between screens so that the application maintains consistent information when users move from one section to another.
+The dashboard also uses a BottomNavigationBar to switch between Home, Favorites, My Tickets, and Settings.
 
 ## 9. Functional Testing
 
-The following tests can be performed to check whether the main features are working correctly.
+The following tests can be performed to verify the application's updated functionality.
 
-### Home Screen and Menu
+### Dashboard and Navigation
 
-- Check if all three canteen outlets are displayed.
-- Select an outlet and verify that its corresponding menu appears.
-- Check if the correct food names, descriptions, and prices are displayed.
+- Check if all three canteen outlets are displayed in a two-column grid.
+- Select an outlet and verify that its menu appears.
+- Check if Favorites can be accessed through the bottom navigation.
+- Check if My Tickets can be accessed through the bottom navigation.
+- Check if Settings can be accessed through the bottom navigation.
+- Check if the shopping cart is accessible from the dashboard.
 
-### Shopping Cart
+### Temporary Cart
 
-- Add a food item to the cart.
-- Increase and decrease its quantity.
-- Remove an item from the cart.
-- Check if the cart count changes correctly.
-- Verify that the subtotal and total price are calculated correctly.
+- Select a food item from the menu.
+- Press Add and verify that the Temporary Cart appears.
+- Increase the selected quantity.
+- Decrease the selected quantity.
+- Check if the subtotal changes correctly.
+- Press Add to Cart.
+- Verify that the selected item appears in the Main Cart.
+- Select the same food item again and verify that the temporary cart starts with the previously committed quantity.
+- Change the quantity and confirm that the existing cart item is updated.
+
+### Main Shopping Cart
+
+- Verify that committed food items are displayed.
+- Check if the individual item prices are correct.
+- Check if the quantities are correct.
+- Verify that the item subtotals are calculated correctly.
+- Verify that the overall order total is correct.
+- Remove an item using the X button.
+- Verify that the overall total updates correctly.
+- Confirm that plus and minus buttons are no longer displayed.
 
 ### Favorites
 
 - Mark a food item as a favorite.
-- Open the Favorites Screen and check if the selected item appears.
-- Open its details directly from Favorites.
+- Open Favorites through the bottom navigation.
+- Check if the selected food item appears.
+- Open the food details.
 - Add a favorite item to the cart.
 - Remove an item from Favorites.
-- Restart the application and check if the saved favorites remain.
+- Restart the application and verify that favorites remain saved.
 
-### Order Tickets
+### Order Confirmation
 
-- Add food items to the cart and place an order.
-- Verify that a unique ticket ID is generated.
-- Check if the ticket contains the correct food items and quantities.
-- Verify that the total amount is correct.
-- Press the status button and check if the status moves to the next stage.
-- Continue pressing the button to verify the complete status cycle.
-- Archive an active ticket.
-- Check if the archived ticket disappears from the Active section.
+- Add food items to the main cart.
+- Place an order.
+- Check if a ticket ID is generated.
+- Verify that the ordered items and total amount are correct.
+- Check if the confirmation screen returns to Home after seven seconds.
+- Press OK and verify that it returns to Home immediately.
+
+### My Tickets
+
+- Generate an order ticket.
+- Verify that it appears in Active Tickets.
+- Update the order status.
+- Press Delete on an active ticket.
+- Verify that the ticket moves to Archived.
 - Restore the archived ticket.
-- Verify that it returns to the Active section.
-- Permanently delete a ticket and check if it is removed after confirmation.
+- Verify that it returns to Active.
+- Permanently delete an archived ticket.
+- Verify that the ticket is completely removed.
+
+### Settings and Appearance
+
+- Open Settings.
+- Enable Dark Mode.
+- Verify that the background, cards, app bars, and text change to the dark grayscale appearance.
+- Navigate through the application and check that the dark theme remains active.
+- Restart the application.
+- Verify that the selected appearance is retained.
+- Disable Dark Mode and verify that the light appearance returns.
 
 ### Local Data Storage
 
-- Add items to the cart and restart the application.
-- Save favorite food items and check if they remain available.
-- Generate tickets and restart the application.
-- Verify that active and archived tickets remain saved.
-- Test the application without an internet connection.
+- Save favorite food items.
+- Add food items to the main cart.
+- Generate order tickets.
+- Archive a ticket.
+- Change the appearance setting.
+- Restart the application.
+- Verify that the saved information remains available.
 
 ## 10. Current Limitations
 
-Although the application already supports several working features, there are still some limitations:
+Although the application supports several working features, it still has some limitations:
 
 - The food menu currently uses sample data instead of retrieving products from an actual canteen database.
-- Application information is stored locally rather than in a centralized database.
-- Saved information is limited to the device or browser where the application is running.
-- Clearing application data or browser storage may remove saved information.
-- There is no synchronization between different devices.
-- There is no actual online payment system.
-- Order status changes are simulated manually within the application.
-- There is no separate canteen staff interface for receiving and managing orders.
 - Food images are currently represented by placeholders.
-- The application is still a prototype and is not yet intended for actual commercial food ordering.
+- Application data is primarily stored locally.
+- Saved information is limited to the device or browser where the application is running.
+- Clearing application data or browser storage may remove locally saved information.
+- There is no actual online payment system.
+- Order status changes are simulated manually.
+- There is no separate canteen staff interface.
+- There is no real-time synchronization between different devices.
+- The Temporary Cart is not saved if the application is closed before committing the selection.
+- The application is still a prototype and is not intended for actual commercial food ordering.
 
 ## 11. Possible Future Improvements
 
 The application can still be improved by adding:
 
-- Actual food images and a more polished user interface.
-- A centralized database for storing food items, user information, and orders.
-- User registration and login.
-- A separate interface for canteen staff.
+- Actual food images and a more polished interface.
+- A centralized database for storing food items and orders.
 - Real-time order status updates.
-- Notifications when an order is ready for pickup.
-- Actual payment methods and payment confirmation.
+- Notifications when orders are ready for pickup.
+- Actual payment methods.
 - Automatic food availability updates.
 - Better order tracking and pickup identification.
-- Cloud synchronization between different devices.
-
-These improvements would help turn the current prototype into a more complete food ordering application.
+- Cloud synchronization between devices.
+- Additional appearance customization options.
 
 ## 12. Project Status
 
 **Status: Enhanced Flutter Food Ordering Prototype**
 
-Food to Go has progressed from a basic low-fidelity interface into a functional food ordering prototype.
+Food to Go has progressed from a basic low-fidelity food ordering interface into a functional food ordering prototype.
 
-It currently demonstrates food browsing, cart management, favorite food storage, order confirmation, ticket generation, ticket status management, and local data persistence.
+The application currently demonstrates:
 
-The project also demonstrates how the MVVM approach can be used to organize a Flutter application by separating the user interface, data models, and application logic.
+- Outlet browsing through a grid layout.
+- Food menu browsing.
+- Temporary cart quantity adjustment.
+- Main shopping cart management.
+- Automatic subtotal and total calculations.
+- Favorite food management.
+- Order ticket generation.
+- Order status management.
+- Soft deletion and permanent deletion.
+- Ticket restoration.
+- Light and dark grayscale appearance settings.
+- Local data persistence.
 
-Although some features are still simulated and the application does not yet use a centralized database or actual canteen staff system, it provides a working foundation for further development.
+The application also demonstrates the use of the Model-View-ViewModel architecture to separate the user interface, data models, and application logic.
 
-**Overall, the purpose of Food to Go is to demonstrate how a simple mobile application can make the campus food ordering process more organized, accessible, and convenient for students.**
+Although some features remain simulated and the application does not yet use a centralized food ordering database, it provides a working foundation for further development.
+
+The overall purpose of Food to Go is to demonstrate how a simple mobile application can make campus food ordering more organized, accessible, and convenient for students.

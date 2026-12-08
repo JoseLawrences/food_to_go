@@ -5,9 +5,6 @@
 import FlutterMacOS
 import Foundation
 
-import shared_preferences_foundation
-
-func RegisterGeneratedPlugins(registry: FlutterPluginRegistry) {
 import cloud_firestore
 import firebase_auth
 import firebase_core

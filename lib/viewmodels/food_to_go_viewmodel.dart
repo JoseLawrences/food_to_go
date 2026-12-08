@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -6,10 +7,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/food_item.dart';
 import '../models/cart_item.dart';
 import '../models/order_ticket.dart';
+import '../services/app_theme_controller.dart';
 
 class FoodToGoViewModel extends ChangeNotifier {
   late SharedPreferences _prefs;
+
   bool isInitialized = false;
+  bool isDarkMode = false;
 
   final List<String> outlets = [
     'WaffleTime',
@@ -84,10 +88,13 @@ class FoodToGoViewModel extends ChangeNotifier {
   ];
 
   final Map<int, CartItem> _cart = {};
-  final Set<int> _favorites = {};
-  final List<OrderTicket> _tickets = [];
 
-  // STATUS CYCLE
+  // Temporary cart used before committing to the main cart.
+  final Map<int, CartItem> _draftCart = {};
+
+  final Set<int> _favorites = {};
+
+  final List<OrderTicket> _tickets = [];
 
   static const List<String> ticketStatuses = [
     'Pending',
@@ -100,7 +107,14 @@ class FoodToGoViewModel extends ChangeNotifier {
 
   List<CartItem> get cartItems => _cart.values.toList();
 
-  // Active tickets only.
+  List<CartItem> get draftCartItems =>
+      _draftCart.values.toList();
+
+  CartItem? get draftCartItem {
+    if (_draftCart.isEmpty) return null;
+    return _draftCart.values.first;
+  }
+
   List<OrderTicket> get tickets => activeTickets;
 
   List<OrderTicket> get activeTickets => List.unmodifiable(
@@ -114,12 +128,23 @@ class FoodToGoViewModel extends ChangeNotifier {
   List<FoodItem> get favoriteFoods =>
       foods.where((food) => _favorites.contains(food.id)).toList();
 
-  bool isFavorite(int foodId) => _favorites.contains(foodId);
+  bool isFavorite(int foodId) =>
+      _favorites.contains(foodId);
 
-  int get cartCount => _cart.values.fold(0, (sum, item) => sum + item.quantity);
+  int get cartCount => _cart.values.fold(
+        0,
+        (sum, item) => sum + item.quantity,
+      );
 
-  double get totalPrice =>
-      _cart.values.fold(0.0, (sum, item) => sum + item.subtotal);
+  double get totalPrice => _cart.values.fold(
+        0.0,
+        (sum, item) => sum + item.subtotal,
+      );
+
+  double get draftTotal => _draftCart.values.fold(
+        0.0,
+        (sum, item) => sum + item.subtotal,
+      );
 
   List<FoodItem> foodsForOutlet(String outlet) {
     return foods.where((food) => food.outlet == outlet).toList();
@@ -133,7 +158,7 @@ class FoodToGoViewModel extends ChangeNotifier {
     }
   }
 
-  // INITIALIZE AND LOAD SAVED DATA
+  // INITIALIZATION
 
   Future<void> initialize() async {
     _prefs = await SharedPreferences.getInstance();
@@ -141,6 +166,8 @@ class FoodToGoViewModel extends ChangeNotifier {
     _loadFavorites();
     _loadCart();
     _loadTickets();
+
+    isDarkMode = _prefs.getBool('darkMode') ?? false;
 
     isInitialized = true;
     notifyListeners();
@@ -157,12 +184,12 @@ class FoodToGoViewModel extends ChangeNotifier {
     await _prefs.setString(
       'cart',
       jsonEncode(
-        _cart.values
-            .map((item) => {
-                  'foodId': item.food.id,
-                  'quantity': item.quantity,
-                })
-            .toList(),
+        _cart.values.map((item) {
+          return {
+            'foodId': item.food.id,
+            'quantity': item.quantity,
+          };
+        }).toList(),
       ),
     );
 
@@ -183,7 +210,10 @@ class FoodToGoViewModel extends ChangeNotifier {
 
     try {
       final List decoded = jsonDecode(data);
-      _favorites.addAll(decoded.map((id) => id as int));
+
+      _favorites.addAll(
+        decoded.map((id) => id as int),
+      );
     } catch (_) {
       _favorites.clear();
     }
@@ -247,7 +277,70 @@ class FoodToGoViewModel extends ChangeNotifier {
     await _saveData();
   }
 
-  // CART
+  // TEMPORARY CART
+
+  Future<void> startDraft(FoodItem food) async {
+    _draftCart.clear();
+
+    // If this food already exists in the main cart,
+    // start with its current quantity.
+    final existingItem = _cart[food.id];
+
+    _draftCart[food.id] = CartItem(
+      food: food,
+      quantity: existingItem?.quantity ?? 1,
+    );
+
+    notifyListeners();
+  }
+
+  void increaseDraftQuantity() {
+    final item = draftCartItem;
+
+    if (item == null) return;
+
+    item.quantity++;
+
+    notifyListeners();
+  }
+
+  void decreaseDraftQuantity() {
+    final item = draftCartItem;
+
+    if (item == null) return;
+
+    // Keep the temporary selection at a minimum of one.
+    if (item.quantity > 1) {
+      item.quantity--;
+    }
+
+    notifyListeners();
+  }
+
+  void discardDraft() {
+    _draftCart.clear();
+    notifyListeners();
+  }
+
+  Future<void> commitDraftToCart() async {
+    final item = draftCartItem;
+
+    if (item == null) return;
+
+    // Replace the quantity if the food already exists.
+    // Otherwise, add it as a new main cart item.
+    _cart[item.food.id] = CartItem(
+      food: item.food,
+      quantity: item.quantity,
+    );
+
+    _draftCart.clear();
+
+    notifyListeners();
+    await _saveData();
+  }
+
+  // MAIN CART
 
   Future<void> addToCart(FoodItem food) async {
     if (_cart.containsKey(food.id)) {
@@ -262,6 +355,7 @@ class FoodToGoViewModel extends ChangeNotifier {
 
   Future<void> increaseQuantity(int foodId) async {
     final item = _cart[foodId];
+
     if (item == null) return;
 
     item.quantity++;
@@ -272,6 +366,7 @@ class FoodToGoViewModel extends ChangeNotifier {
 
   Future<void> decreaseQuantity(int foodId) async {
     final item = _cart[foodId];
+
     if (item == null) return;
 
     item.quantity--;
@@ -291,7 +386,17 @@ class FoodToGoViewModel extends ChangeNotifier {
     await _saveData();
   }
 
-  // TICKET GENERATION
+  // THEME
+
+  Future<void> toggleDarkMode(bool value) async {
+    isDarkMode = value;
+
+    await AppThemeController.setDarkMode(value);
+
+    notifyListeners();
+  }
+
+  // ORDER GENERATION
 
   Future<OrderTicket?> placeOrder() async {
     if (_cart.isEmpty) return null;
@@ -314,6 +419,7 @@ class FoodToGoViewModel extends ChangeNotifier {
     );
 
     _tickets.insert(0, ticket);
+
     _cart.clear();
 
     notifyListeners();
@@ -334,26 +440,25 @@ class FoodToGoViewModel extends ChangeNotifier {
     }
   }
 
-  // CYCLE TICKET STATUS
-  // Pending -> Preparing -> Ready -> Completed -> Pending
+  // ORDER STATUS
 
   Future<void> cycleTicketStatus(String ticketId) async {
     final ticket = _findTicket(ticketId);
 
     if (ticket == null || ticket.isArchived) return;
 
-    final currentIndex = ticketStatuses.indexOf(ticket.status);
+    final currentIndex =
+        ticketStatuses.indexOf(ticket.status);
 
-    final nextIndex =
-        currentIndex == -1 ? 0 : (currentIndex + 1) % ticketStatuses.length;
+    final nextIndex = currentIndex == -1
+        ? 0
+        : (currentIndex + 1) % ticketStatuses.length;
 
     ticket.status = ticketStatuses[nextIndex];
 
     notifyListeners();
     await _saveData();
   }
-
-  // MANUAL STATUS UPDATE (KEPT FOR COMPATIBILITY)
 
   Future<void> updateTicketStatus(
     String ticketId,
@@ -362,6 +467,7 @@ class FoodToGoViewModel extends ChangeNotifier {
     final ticket = _findTicket(ticketId);
 
     if (ticket == null || ticket.isArchived) return;
+
     if (!ticketStatuses.contains(newStatus)) return;
 
     ticket.status = newStatus;
@@ -370,7 +476,8 @@ class FoodToGoViewModel extends ChangeNotifier {
     await _saveData();
   }
 
-  // SOFT DELETE / ARCHIVE
+  // SOFT DELETE
+  // The ticket is retained but hidden from Active Tickets.
 
   Future<void> archiveTicket(String ticketId) async {
     final ticket = _findTicket(ticketId);
@@ -383,7 +490,7 @@ class FoodToGoViewModel extends ChangeNotifier {
     await _saveData();
   }
 
-  // RESTORE ARCHIVED TICKET
+  // RESTORE SOFT-DELETED TICKET
 
   Future<void> restoreTicket(String ticketId) async {
     final ticket = _findTicket(ticketId);
@@ -396,7 +503,8 @@ class FoodToGoViewModel extends ChangeNotifier {
     await _saveData();
   }
 
-  // PERMANENT DELETE
+  // HARD DELETE
+  // Permanently removes the ticket.
 
   Future<void> deleteTicket(String ticketId) async {
     _tickets.removeWhere(
