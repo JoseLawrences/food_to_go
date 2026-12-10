@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
@@ -10,13 +9,20 @@ import 'cart_screen.dart';
 import 'favorites_screen.dart';
 import 'tickets_screen.dart';
 import 'settings_screen.dart';
+import '../views/manage_menu_screen.dart';
+import '../views/manage_outlets_screen.dart';
+
+import '../models/user_profile.dart';
+import '../services/user_service.dart';
 
 class HomeScreen extends StatefulWidget {
   final FoodToGoViewModel viewModel;
+  final UserProfile profile;
 
   const HomeScreen({
     super.key,
     required this.viewModel,
+    required this.profile,
   });
 
   @override
@@ -121,9 +127,9 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Welcome to Food to Go!',
-              style: TextStyle(
+            Text(
+              'Hello, ${widget.profile.fullName}',
+              style: const TextStyle(
                 fontSize: 23,
                 fontWeight: FontWeight.bold,
               ),
@@ -136,6 +142,31 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const SizedBox(height: 24),
+
+            if (widget.profile.isStaff) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.store),
+                  label: const Text('Manage Outlets'),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ManageOutletsScreen(
+                          viewModel: widget.viewModel,
+                          profile: widget.profile,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+
+            const SizedBox(height: 24),
+
             const Text(
               'AVAILABLE OUTLETS',
               style: TextStyle(
@@ -147,74 +178,90 @@ class _HomeScreenState extends State<HomeScreen> {
 
             // TWO-COLUMN OUTLET GRID
 
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: widget.viewModel.outlets.length,
-              gridDelegate:
-                  const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 0.85,
-              ),
-              itemBuilder: (context, index) {
-                final outlet = widget.viewModel.outlets[index];
+            AnimatedBuilder(
+              animation: widget.viewModel,
+              builder: (context, child) {
+                final outlets = widget.viewModel.outlets;
 
-                return LowFiCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Expanded(
-                        child: SizedBox(
-                          width: double.infinity,
-                          child: WireframeImage(),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        outlet,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'View available food and drinks.',
-                        maxLines: 2,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => MenuScreen(
-                                  viewModel: widget.viewModel,
-                                  outlet: outlet,
-                                ),
-                              ),
-                            );
-                          },
-                          child: const Text('View Menu'),
-                        ),
-                      ),
-                    ],
+                if (outlets.isEmpty) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Center(
+                      child: Text('No outlets available yet.'),
+                    ),
+                  );
+                }
+
+                return GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: outlets.length,
+                  gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 0.85,
                   ),
+                  itemBuilder: (context, index) {
+                    final outlet = outlets[index];
+
+                    return LowFiCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Expanded(
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: WireframeImage(),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            outlet,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'View available food and drinks.',
+                            maxLines: 2,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton(
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => MenuScreen(
+                                      viewModel: widget.viewModel,
+                                      outlet: outlet,
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: const Text('View Menu'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
                 );
               },
-            ),
+            ),          
           ],
         ),
       ),

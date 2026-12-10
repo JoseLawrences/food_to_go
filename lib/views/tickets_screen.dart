@@ -5,6 +5,9 @@ import '../models/order_ticket.dart';
 import '../viewmodels/food_to_go_viewmodel.dart';
 import '../widgets/low_fi_card.dart';
 
+import '../models/user_profile.dart';
+import '../services/user_service.dart';
+
 class TicketsScreen extends StatelessWidget {
   final FoodToGoViewModel viewModel;
 
@@ -291,22 +294,23 @@ class _TicketCard extends StatelessWidget {
           // Delete now means SOFT DELETE.
 
           if (!isArchived) ...[
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                icon: const Icon(Icons.autorenew),
-                label: Text(
-                  'NEXT STATUS: ${_nextStatus()}',
+            if (viewModel.isStaff) ...[
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.autorenew),
+                  label: Text(
+                    'NEXT STATUS: ${_nextStatus()}',
+                  ),
+                  onPressed: () async {
+                    await viewModel.cycleTicketStatus(
+                      ticket.ticketId,
+                    );
+                  },
                 ),
-                onPressed: () async {
-                  await viewModel.cycleTicketStatus(
-                    ticket.ticketId,
-                  );
-                },
               ),
-            ),
-
-            const SizedBox(height: 8),
+              const SizedBox(height: 8),
+            ],
 
             SizedBox(
               width: double.infinity,
@@ -320,7 +324,7 @@ class _TicketCard extends StatelessWidget {
               ),
             ),
           ],
-
+          
           // ARCHIVED TICKET:
           // Restore or permanently delete.
 

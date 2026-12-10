@@ -171,24 +171,35 @@ class CartScreen extends StatelessWidget {
                       ),
                     ),
 
+                    if (viewModel.hasUnavailableItems)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 6),
+                        child: Text(
+                          'Some items are sold out. Remove them to place your order.',
+                          style: TextStyle(color: Colors.red),
+                        ),
+                      ),
+
                     const SizedBox(height: 12),
 
                     ElevatedButton(
-                      onPressed: () async {
-                        final ticket = await viewModel.placeOrder();
+                      onPressed: viewModel.hasUnavailableItems
+                          ? null
+                          : () async {
+                              final ticket = await viewModel.placeOrder();
 
-                        if (!context.mounted || ticket == null) return;
+                              if (!context.mounted || ticket == null) return;
 
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ConfirmationScreen(
-                              ticket: ticket,
-                              viewModel: viewModel,
-                            ),
-                          ),
-                        );
-                      },
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => ConfirmationScreen(
+                                    ticket: ticket,
+                                    viewModel: viewModel,
+                                  ),
+                                ),
+                              );
+                            },
                       child: const Padding(
                         padding: EdgeInsets.all(14),
                         child: Text('Place Order'),
