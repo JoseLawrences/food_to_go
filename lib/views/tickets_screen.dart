@@ -5,9 +5,6 @@ import '../models/order_ticket.dart';
 import '../viewmodels/food_to_go_viewmodel.dart';
 import '../widgets/low_fi_card.dart';
 
-import '../models/user_profile.dart';
-import '../services/user_service.dart';
-
 class TicketsScreen extends StatelessWidget {
   final FoodToGoViewModel viewModel;
 
@@ -20,9 +17,11 @@ class TicketsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 2,
+
       child: Scaffold(
         appBar: AppBar(
           title: const Text('MY ORDER TICKETS'),
+
           bottom: const TabBar(
             tabs: [
               Tab(
@@ -36,8 +35,10 @@ class TicketsScreen extends StatelessWidget {
             ],
           ),
         ),
+
         body: AnimatedBuilder(
           animation: viewModel,
+
           builder: (context, child) {
             return TabBarView(
               children: [
@@ -46,6 +47,7 @@ class TicketsScreen extends StatelessWidget {
                   viewModel.activeTickets,
                   false,
                 ),
+
                 _buildTicketList(
                   context,
                   viewModel.archivedTickets,
@@ -58,6 +60,10 @@ class TicketsScreen extends StatelessWidget {
       ),
     );
   }
+
+  // =========================================================
+  // TICKET LIST
+  // =========================================================
 
   Widget _buildTicketList(
     BuildContext context,
@@ -78,7 +84,9 @@ class TicketsScreen extends StatelessWidget {
                   .colorScheme
                   .onSurfaceVariant,
             ),
+
             const SizedBox(height: 12),
+
             Text(
               isArchived
                   ? 'No archived tickets.'
@@ -91,10 +99,15 @@ class TicketsScreen extends StatelessWidget {
 
     return ListView.builder(
       padding: const EdgeInsets.all(16),
+
       itemCount: tickets.length,
+
       itemBuilder: (context, index) {
         return Padding(
-          padding: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.only(
+            bottom: 16,
+          ),
+
           child: _TicketCard(
             ticket: tickets[index],
             viewModel: viewModel,
@@ -105,6 +118,10 @@ class TicketsScreen extends StatelessWidget {
     );
   }
 }
+
+// ===========================================================
+// TICKET CARD
+// ===========================================================
 
 class _TicketCard extends StatelessWidget {
   final OrderTicket ticket;
@@ -117,18 +134,27 @@ class _TicketCard extends StatelessWidget {
     required this.isArchived,
   });
 
+  // =========================================================
+  // PERMANENT DELETE CONFIRMATION
+  // =========================================================
+
   Future<bool> _confirmPermanentDelete(
     BuildContext context,
   ) async {
     return await showDialog<bool>(
           context: context,
+
           builder: (dialogContext) {
             return AlertDialog(
-              title: const Text('Delete Ticket Permanently?'),
+              title: const Text(
+                'Delete Ticket Permanently?',
+              ),
+
               content: Text(
                 'Are you sure you want to permanently delete '
                 '${ticket.ticketId}? This cannot be undone.',
               ),
+
               actions: [
                 TextButton(
                   onPressed: () {
@@ -136,13 +162,16 @@ class _TicketCard extends StatelessWidget {
                   },
                   child: const Text('Cancel'),
                 ),
+
                 TextButton(
                   style: TextButton.styleFrom(
                     foregroundColor: Colors.red,
                   ),
+
                   onPressed: () {
                     Navigator.pop(dialogContext, true);
                   },
+
                   child: const Text('Delete Forever'),
                 ),
               ],
@@ -152,40 +181,109 @@ class _TicketCard extends StatelessWidget {
         false;
   }
 
-  Future<void> _softDelete(BuildContext context) async {
-    await viewModel.archiveTicket(ticket.ticketId);
+  // =========================================================
+  // SOFT DELETE
+  // =========================================================
 
-    if (!context.mounted) return;
+  Future<void> _softDelete(
+    BuildContext context,
+  ) async {
+    try {
+      await viewModel.archiveTicket(ticket.ticketId);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Ticket moved to Archived.'),
-      ),
-    );
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Ticket moved to Archived.',
+          ),
+        ),
+      );
+    } catch (error) {
+      _showError(context, error);
+    }
   }
 
-  Future<void> _hardDelete(BuildContext context) async {
-    final confirmed = await _confirmPermanentDelete(context);
+  // =========================================================
+  // PERMANENT DELETE
+  // =========================================================
+
+  Future<void> _hardDelete(
+    BuildContext context,
+  ) async {
+    final confirmed =
+        await _confirmPermanentDelete(context);
 
     if (!confirmed || !context.mounted) return;
 
-    await viewModel.deleteTicket(ticket.ticketId);
+    try {
+      await viewModel.deleteTicket(ticket.ticketId);
 
-    if (!context.mounted) return;
+      if (!context.mounted) return;
 
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Ticket permanently deleted.',
+          ),
+        ),
+      );
+    } catch (error) {
+      _showError(context, error);
+    }
+  }
+
+  // =========================================================
+  // RESTORE
+  // =========================================================
+
+  Future<void> _restore(
+    BuildContext context,
+  ) async {
+    try {
+      await viewModel.restoreTicket(ticket.ticketId);
+
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Ticket restored.'),
+        ),
+      );
+    } catch (error) {
+      _showError(context, error);
+    }
+  }
+
+  void _showError(
+    BuildContext context,
+    Object error,
+  ) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Ticket permanently deleted.'),
+      SnackBar(
+        content: Text('Operation failed: $error'),
       ),
     );
   }
 
+  // =========================================================
+  // BUILD TICKET
+  // =========================================================
+
   @override
   Widget build(BuildContext context) {
+    final isOnlinePayment =
+        ticket.paymentMethod ==
+        FoodToGoViewModel.onlinePaymentPending;
+
     return LowFiCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+
+          // HEADER
+
           const Text(
             'FOOD TO GO',
             style: TextStyle(
@@ -196,6 +294,8 @@ class _TicketCard extends StatelessWidget {
 
           const Divider(),
 
+          // TICKET ID
+
           Text(
             'Ticket ID: ${ticket.ticketId}',
             style: const TextStyle(
@@ -203,11 +303,17 @@ class _TicketCard extends StatelessWidget {
             ),
           ),
 
+          const SizedBox(height: 5),
+
+          // DATE
+
           Text(
             'Date: ${ticket.dateCreated.toLocal()}',
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
+
+          // ORDER ITEMS
 
           const Text(
             'ORDER ITEMS',
@@ -220,15 +326,18 @@ class _TicketCard extends StatelessWidget {
 
           ...ticket.items.map((item) {
             return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
+              padding: const EdgeInsets.symmetric(
+                vertical: 4,
+              ),
+
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Expanded(
                     child: Text(
                       '${item.quantity}x ${item.name}',
                     ),
                   ),
+
                   Text(
                     'PHP ${item.subtotal.toStringAsFixed(2)}',
                   ),
@@ -239,8 +348,12 @@ class _TicketCard extends StatelessWidget {
 
           const Divider(),
 
+          // TOTAL
+
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisAlignment:
+                MainAxisAlignment.spaceBetween,
+
             children: [
               const Text(
                 'TOTAL',
@@ -248,6 +361,7 @@ class _TicketCard extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                 ),
               ),
+
               Text(
                 'PHP ${ticket.total.toStringAsFixed(2)}',
                 style: const TextStyle(
@@ -258,7 +372,74 @@ class _TicketCard extends StatelessWidget {
             ],
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
+
+          // PAYMENT METHOD
+
+          Container(
+            width: double.infinity,
+
+            padding: const EdgeInsets.all(12),
+
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: Theme.of(context).dividerColor,
+              ),
+
+              borderRadius: BorderRadius.circular(4),
+            ),
+
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'PAYMENT METHOD',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
+                Row(
+                  children: [
+                    Icon(
+                      isOnlinePayment
+                          ? Icons.phone_android
+                          : Icons.storefront_outlined,
+                    ),
+
+                    const SizedBox(width: 8),
+
+                    Expanded(
+                      child: Text(
+                        ticket.paymentMethod,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                if (isOnlinePayment) ...[
+                  const SizedBox(height: 8),
+
+                  const Text(
+                    'Payment Pending — Online payment is not yet available.',
+                    style: TextStyle(
+                      color: Colors.orange,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // ORDER STATUS
 
           const Text(
             'ORDER STATUS',
@@ -271,16 +452,22 @@ class _TicketCard extends StatelessWidget {
 
           Container(
             width: double.infinity,
+
             padding: const EdgeInsets.all(12),
+
             decoration: BoxDecoration(
               border: Border.all(
                 color: Theme.of(context).dividerColor,
               ),
+
               borderRadius: BorderRadius.circular(4),
             ),
+
             child: Text(
               ticket.status.toUpperCase(),
+
               textAlign: TextAlign.center,
+
               style: const TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 16,
@@ -290,43 +477,55 @@ class _TicketCard extends StatelessWidget {
 
           const SizedBox(height: 12),
 
-          // ACTIVE TICKET:
-          // Delete now means SOFT DELETE.
+          // ACTIVE TICKET CONTROLS
 
           if (!isArchived) ...[
             if (viewModel.isStaff) ...[
               SizedBox(
                 width: double.infinity,
+
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.autorenew),
+
                   label: Text(
                     'NEXT STATUS: ${_nextStatus()}',
                   ),
+
                   onPressed: () async {
-                    await viewModel.cycleTicketStatus(
-                      ticket.ticketId,
-                    );
+                    try {
+                      await viewModel.cycleTicketStatus(
+                        ticket.ticketId,
+                      );
+                    } catch (error) {
+                      if (context.mounted) {
+                        _showError(context, error);
+                      }
+                    }
                   },
                 ),
               ),
+
               const SizedBox(height: 8),
             ],
 
             SizedBox(
               width: double.infinity,
+
               child: OutlinedButton.icon(
                 icon: const Icon(Icons.delete_outline),
+
                 label: const Text('Delete'),
+
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.red,
                 ),
+
                 onPressed: () => _softDelete(context),
               ),
             ),
           ],
-          
-          // ARCHIVED TICKET:
-          // Restore or permanently delete.
+
+          // ARCHIVED TICKET CONTROLS
 
           if (isArchived) ...[
             Row(
@@ -334,20 +533,10 @@ class _TicketCard extends StatelessWidget {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.restore),
+
                     label: const Text('Restore'),
-                    onPressed: () async {
-                      await viewModel.restoreTicket(
-                        ticket.ticketId,
-                      );
 
-                      if (!context.mounted) return;
-
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Ticket restored.'),
-                        ),
-                      );
-                    },
+                    onPressed: () => _restore(context),
                   ),
                 ),
 
@@ -356,10 +545,13 @@ class _TicketCard extends StatelessWidget {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.delete_forever),
+
                     label: const Text('Delete Forever'),
+
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.red,
                     ),
+
                     onPressed: () => _hardDelete(context),
                   ),
                 ),
@@ -370,6 +562,10 @@ class _TicketCard extends StatelessWidget {
       ),
     );
   }
+
+  // =========================================================
+  // NEXT ORDER STATUS
+  // =========================================================
 
   String _nextStatus() {
     const statuses = [
@@ -384,6 +580,7 @@ class _TicketCard extends StatelessWidget {
     if (index == -1) return 'Pending';
 
     return statuses[
-        (index + 1) % statuses.length];
+        (index + 1) % statuses.length
+    ];
   }
 }

@@ -22,14 +22,16 @@ class ConfirmationScreen extends StatefulWidget {
       _ConfirmationScreenState();
 }
 
-class _ConfirmationScreenState extends State<ConfirmationScreen> {
+class _ConfirmationScreenState
+    extends State<ConfirmationScreen> {
+
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
 
-    // Automatically return home after 7 seconds.
+    // Automatically return Home after seven seconds.
     _timer = Timer(
       const Duration(seconds: 7),
       _returnHome,
@@ -48,6 +50,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+
     super.dispose();
   }
 
@@ -55,138 +58,260 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
   Widget build(BuildContext context) {
     final ticket = widget.ticket;
 
+    final isOnlinePayment =
+        ticket.paymentMethod ==
+        FoodToGoViewModel.onlinePaymentPending;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('ORDER CONFIRMATION'),
         automaticallyImplyLeading: false,
       ),
+
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          child: LowFiCard(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.check_circle_outline,
-                  size: 65,
-                  color: Colors.green,
-                ),
 
-                const SizedBox(height: 16),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: 500,
+            ),
 
-                const Text(
-                  'Order Placed!',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
+            child: LowFiCard(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+
+                  // SUCCESS ICON
+
+                  Icon(
+                    isOnlinePayment
+                        ? Icons.pending_outlined
+                        : Icons.check_circle_outline,
+                    size: 65,
+                    color: isOnlinePayment
+                        ? Colors.orange
+                        : Colors.green,
                   ),
-                ),
 
-                const SizedBox(height: 12),
+                  const SizedBox(height: 16),
 
-                const Text(
-                  'Your order ticket has been saved.',
-                  textAlign: TextAlign.center,
-                ),
-
-                const Divider(),
-
-                const Text(
-                  'YOUR TICKET NUMBER',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-
-                const SizedBox(height: 6),
-
-                SelectableText(
-                  ticket.ticketId,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                ...ticket.items.map((item) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      mainAxisAlignment:
-                          MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '${item.quantity}x ${item.name}',
-                          ),
-                        ),
-                        Text(
-                          'PHP ${item.subtotal.toStringAsFixed(2)}',
-                        ),
-                      ],
+                  Text(
+                    isOnlinePayment
+                        ? 'Order Recorded!'
+                        : 'Order Placed!',
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
                     ),
-                  );
-                }),
+                  ),
 
-                const Divider(),
+                  const SizedBox(height: 12),
 
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'TOTAL',
+                  Text(
+                    isOnlinePayment
+                        ? 'Your order was recorded, but online payment has not been processed.'
+                        : 'Your order ticket has been saved.',
+                    textAlign: TextAlign.center,
+                  ),
+
+                  const Divider(),
+
+                  // TICKET NUMBER
+
+                  const Text(
+                    'YOUR TICKET NUMBER',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+
+                  const SizedBox(height: 6),
+
+                  SelectableText(
+                    ticket.ticketId,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  // ORDER ITEMS
+
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'ORDER ITEMS',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    Text(
-                      'PHP ${ticket.total.toStringAsFixed(2)}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18,
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  ...ticket.items.map((item) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 5,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${item.quantity}x ${item.name}',
+                            ),
+                          ),
+
+                          Text(
+                            'PHP ${item.subtotal.toStringAsFixed(2)}',
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+
+                  const Divider(),
+
+                  // TOTAL
+
+                  Row(
+                    mainAxisAlignment:
+                        MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'TOTAL',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+
+                      Text(
+                        'PHP ${ticket.total.toStringAsFixed(2)}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  // PAYMENT METHOD
+
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: Theme.of(context).dividerColor,
+                      ),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Column(
+                      children: [
+                        const Text(
+                          'PAYMENT METHOD',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+
+                        const SizedBox(height: 6),
+
+                        Row(
+                          mainAxisAlignment:
+                              MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              isOnlinePayment
+                                  ? Icons.phone_android
+                                  : Icons.storefront_outlined,
+                            ),
+
+                            const SizedBox(width: 8),
+
+                            Flexible(
+                              child: Text(
+                                ticket.paymentMethod,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        if (isOnlinePayment) ...[
+                          const SizedBox(height: 8),
+
+                          const Text(
+                            'Payment is still pending. No online transaction has been made.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.orange,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // ORDER STATUS
+
+                  const Text(
+                    'ORDER STATUS',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+
+                  const SizedBox(height: 6),
+
+                  Text(
+                    ticket.status.toUpperCase(),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 17,
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // RETURN HOME
+
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: _returnHome,
+                      child: const Padding(
+                        padding: EdgeInsets.all(14),
+                        child: Text('OK'),
                       ),
                     ),
-                  ],
-                ),
-
-                const SizedBox(height: 12),
-
-                const Text(
-                  'Status: PENDING',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
                   ),
-                ),
 
-                const SizedBox(height: 20),
+                  const SizedBox(height: 8),
 
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _returnHome,
-                    child: const Padding(
-                      padding: EdgeInsets.all(14),
-                      child: Text('OK'),
+                  Text(
+                    'Returning to Home automatically in 7 seconds.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurfaceVariant,
                     ),
                   ),
-                ),
-
-                const SizedBox(height: 8),
-
-                Text(
-                  'Returning to Home automatically in 7 seconds.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurfaceVariant,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

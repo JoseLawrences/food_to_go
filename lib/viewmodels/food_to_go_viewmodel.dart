@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
@@ -10,23 +11,31 @@ import '../models/food_item.dart';
 import '../models/order_ticket.dart';
 import '../models/user_profile.dart';
 import '../services/app_theme_controller.dart';
+import '../services/user_service.dart';
 
 typedef _Doc = QueryDocumentSnapshot<Map<String, dynamic>>;
 
 class FoodToGoViewModel extends ChangeNotifier {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
+
+  final UserService _userService = UserService();
+
   late SharedPreferences _prefs;
 
   String _uid = '';
 
-  // Set by AuthGate before initialize().
+  // USER PROFILE
+
   UserProfile? profile;
+
   bool get isStaff => profile?.isStaff ?? false;
+
+  // APPLICATION STATE
 
   bool isInitialized = false;
   bool isDarkMode = false;
 
-  // LIVE MENU DATA (filled from Firestore)
+  // MENU DATA
 
   List<String> outlets = [];
   List<FoodItem> foods = [];
@@ -34,25 +43,33 @@ class FoodToGoViewModel extends ChangeNotifier {
   List<_Doc> _outletDocs = [];
   List<_Doc> _menuDocs = [];
 
-  // CART
+  // CART DATA
 
-  // Source of truth, mirrored in users/{uid}/cart.
+  // Main cart quantities.
   final Map<String, int> _cartQty = {};
 
-  // Built from _cartQty + foods.
+  // Main cart items.
   final Map<String, CartItem> _cart = {};
 
-  // Temporary cart used before committing to the main cart.
+  // Temporary cart.
   final Map<String, CartItem> _draftCart = {};
+
+  // FAVORITES
 
   final Set<String> _favorites = {};
 
+  // TICKETS
+
   final List<OrderTicket> _tickets = [];
+
+  // STREAM SUBSCRIPTIONS
 
   StreamSubscription? _outletsSub;
   StreamSubscription? _menuSub;
   StreamSubscription? _cartSub;
   StreamSubscription? _ordersSub;
+
+  // ORDER STATUSES
 
   static const List<String> ticketStatuses = [
     'Pending',
@@ -61,7 +78,21 @@ class FoodToGoViewModel extends ChangeNotifier {
     'Completed',
   ];
 
+  // PAYMENT METHODS
+
+  static const String counterPayment = 'Counter Payment';
+
+  static const String onlinePaymentPending =
+      'Online Payment (Pending)';
+
+  static const List<String> paymentMethods = [
+    counterPayment,
+    onlinePaymentPending,
+  ];
+
+  // =========================================================
   // GETTERS
+  // =========================================================
 
   List<CartItem> get cartItems => _cart.values.toList();
 
@@ -69,6 +100,7 @@ class FoodToGoViewModel extends ChangeNotifier {
 
   CartItem? get draftCartItem {
     if (_draftCart.isEmpty) return null;
+
     return _draftCart.values.first;
   }
 
@@ -82,47 +114,143 @@ class FoodToGoViewModel extends ChangeNotifier {
         _tickets.where((ticket) => ticket.isArchived),
       );
 
-  List<FoodItem> get favoriteFoods =>
-      foods.where((food) => _favorites.contains(food.id)).toList();
+  List<FoodItem> get favoriteFoods {
+    return foods
+        .where((food) => _favorites.contains(food.id))
+        .toList();
+  }
 
-  bool isFavorite(String foodId) => _favorites.contains(foodId);
+  List<FoodItem> get firstThreeFavorites {
+    return favoriteFoods.take(3).toList();
+  }
 
-  int get cartCount => _cart.values.fold(
-        0,
-        (sum, item) => sum + item.quantity,
-      );
+  bool isFavorite(String foodId) {
+    return _favorites.contains(foodId);
+  }
 
-  double get totalPrice => _cart.values.fold(
-        0.0,
-        (sum, item) => sum + item.subtotal,
-      );
+  int get cartCount {
+    return _cart.values.fold(
+      0,
+      (total, item) => total + item.quantity,
+    );
+  }
 
-  double get draftTotal => _draftCart.values.fold(
-        0.0,
-        (sum, item) => sum + item.subtotal,
-      );
+  double get totalPrice {
+    return _cart.values.fold(
+      0.0,
+      (total, item) => total + item.subtotal,
+    );
+  }
 
-  bool get hasUnavailableItems =>
-      _cart.values.any((item) => !item.food.isAvailable);
+  double get draftTotal {
+    return _draftCart.values.fold(
+      0.0,
+      (total, item) => total + item.subtotal,
+    );
+  }
+
+  bool get hasUnavailableItems {
+    return _cart.values.any(
+      (item) => !item.food.isAvailable,
+    );
+  }
 
   List<FoodItem> foodsForOutlet(String outlet) {
-    return foods.where((food) => food.outlet == outlet).toList();
+    return foods
+        .where((food) => food.outlet == outlet)
+        .toList();
   }
 
   FoodItem? foodById(String id) {
     for (final food in foods) {
-      if (food.id == id) return food;
+      if (food.id == id) {
+        return food;
+      }
     }
+
     return null;
   }
 
+  // =========================================================
+  // ACCOUNT MANAGEMENT
+  // =========================================================
+
+  Future<void> updateAccount({
+    required String username,
+    required String contactNumber,
+    File? newProfilePicture,
+  }) async {
+    if (_uid.isEmpty) {
+      throw StateError('User is not initialized.');
+    }
+
+    final updatedProfile = await _userService.updateProfile(
+      uid: _uid,
+      username: username,
+      contactNumber: contactNumber,
+      newProfilePicture: newProfilePicture,
+    );
+
+    profile = updatedProfile;
+
+    notifyListeners();
+  }
+
+  // =========================================================
+  // BEST SELLER CALCULATION
+  // =========================================================
+
+  // Counts quantities from tickets currently available
+  // in this user's order query.
+
+  int orderCountForFood(String foodId) {
+    int count = 0;
+
+    for (final ticket in _tickets) {
+      for (final item in ticket.items) {
+        if (item.foodId == foodId) {
+          count += item.quantity;
+        }
+      }
+    }
+
+    return count;
+  }
+
+  List<FoodItem> get bestSellerFoods {
+    final popularFoods = foods
+        .where(
+          (food) => orderCountForFood(food.id) > 0,
+        )
+        .toList();
+
+    popularFoods.sort((a, b) {
+      final countA = orderCountForFood(a.id);
+      final countB = orderCountForFood(b.id);
+
+      return countB.compareTo(countA);
+    });
+
+    return popularFoods.take(3).toList();
+  }
+
+  // =========================================================
   // INITIALIZATION
+  // =========================================================
 
   Future<void> initialize(String uid) async {
+    if (isInitialized && _uid == uid) return;
+
     _uid = uid;
+
     _prefs = await SharedPreferences.getInstance();
 
+    // Load the user's profile before starting the order listener.
+    // This allows the ViewModel to identify staff accounts.
+    profile = await _userService.fetchProfile(uid);
+
     _loadFavorites();
+
     isDarkMode = _prefs.getBool('darkMode') ?? false;
 
     _listenMenu();
@@ -130,6 +258,7 @@ class FoodToGoViewModel extends ChangeNotifier {
     _listenOrders();
 
     isInitialized = true;
+
     notifyListeners();
   }
 
@@ -139,33 +268,56 @@ class FoodToGoViewModel extends ChangeNotifier {
     _menuSub?.cancel();
     _cartSub?.cancel();
     _ordersSub?.cancel();
+
     super.dispose();
   }
 
-  void _logError(Object e) => debugPrint('Firestore error: $e');
+  void _logError(Object error) {
+    debugPrint('Firestore error: $error');
+  }
 
-  // MENU SYNC
+  // =========================================================
+  // MENU SYNCHRONIZATION
+  // =========================================================
 
   void _listenMenu() {
-    _outletsSub = _db.collection('outlets').snapshots().listen((snap) {
-      _outletDocs = snap.docs;
-      _rebuildMenu();
-    }, onError: _logError);
+    _outletsSub = _db
+        .collection('outlets')
+        .snapshots()
+        .listen(
+      (snapshot) {
+        _outletDocs = snapshot.docs;
 
-    _menuSub = _db.collectionGroup('menu').snapshots().listen((snap) {
-      _menuDocs = snap.docs;
-      _rebuildMenu();
-    }, onError: _logError);
+        _rebuildMenu();
+      },
+      onError: _logError,
+    );
+
+    _menuSub = _db
+        .collectionGroup('menu')
+        .snapshots()
+        .listen(
+      (snapshot) {
+        _menuDocs = snapshot.docs;
+
+        _rebuildMenu();
+      },
+      onError: _logError,
+    );
   }
 
   void _rebuildMenu() {
-    // outletId -> name, for active outlets only
     final names = <String, String>{};
+
+    // Only active outlets are displayed.
 
     for (final doc in _outletDocs) {
       final data = doc.data();
+
       final active = (data['isActive'] ?? true) as bool;
+
       if (!active) continue;
+
       names[doc.id] = (data['name'] ?? '') as String;
     }
 
@@ -175,8 +327,12 @@ class FoodToGoViewModel extends ChangeNotifier {
 
     for (final doc in _menuDocs) {
       final outletId = doc.reference.parent.parent?.id;
+
       final outletName = names[outletId];
-      if (outletId == null || outletName == null) continue;
+
+      if (outletId == null || outletName == null) {
+        continue;
+      }
 
       list.add(
         FoodItem.fromFirestore(
@@ -188,80 +344,128 @@ class FoodToGoViewModel extends ChangeNotifier {
       );
     }
 
-    list.sort((a, b) => a.name.compareTo(b.name));
+    list.sort(
+      (a, b) => a.name.compareTo(b.name),
+    );
+
     foods = list;
 
     _rebuildCart();
   }
 
-  // CART SYNC
+  // =========================================================
+  // CART SYNCHRONIZATION
+  // =========================================================
 
-  CollectionReference<Map<String, dynamic>> get _cartCol =>
-      _db.collection('users').doc(_uid).collection('cart');
+  CollectionReference<Map<String, dynamic>> get _cartCol {
+    return _db
+        .collection('users')
+        .doc(_uid)
+        .collection('cart');
+  }
 
   void _listenCart() {
-    _cartSub = _cartCol.snapshots().listen((snap) {
-      _cartQty.clear();
-      for (final doc in snap.docs) {
-        final qty = ((doc.data()['quantity'] ?? 0) as num).toInt();
-        if (qty > 0) _cartQty[doc.id] = qty;
-      }
-      _rebuildCart();
-    }, onError: _logError);
+    _cartSub = _cartCol.snapshots().listen(
+      (snapshot) {
+        _cartQty.clear();
+
+        for (final doc in snapshot.docs) {
+          final quantity =
+              ((doc.data()['quantity'] ?? 0) as num).toInt();
+
+          if (quantity > 0) {
+            _cartQty[doc.id] = quantity;
+          }
+        }
+
+        _rebuildCart();
+      },
+      onError: _logError,
+    );
   }
 
   void _rebuildCart() {
     _cart.clear();
 
-    _cartQty.forEach((foodId, qty) {
+    _cartQty.forEach((foodId, quantity) {
       final food = foodById(foodId);
+
       if (food != null) {
-        _cart[foodId] = CartItem(food: food, quantity: qty);
+        _cart[foodId] = CartItem(
+          food: food,
+          quantity: quantity,
+        );
       }
     });
 
     notifyListeners();
   }
 
-  // Updates the screen immediately, then writes to Firestore
-  // without waiting, so the app still works while offline.
+  // Updates local state immediately and saves
+  // the quantity to Firestore.
+
   void _setQuantity(String foodId, int quantity) {
     if (quantity <= 0) {
       _cartQty.remove(foodId);
-      _cartCol.doc(foodId).delete().catchError(_logError);
-    } else {
-      _cartQty[foodId] = quantity;
+
       _cartCol
           .doc(foodId)
-          .set({'foodId': foodId, 'quantity': quantity})
+          .delete()
+          .catchError(_logError);
+    } else {
+      _cartQty[foodId] = quantity;
+
+      _cartCol
+          .doc(foodId)
+          .set({
+            'foodId': foodId,
+            'quantity': quantity,
+          })
           .catchError(_logError);
     }
+
     _rebuildCart();
   }
 
-  // ORDER SYNC
+  // =========================================================
+  // ORDER SYNCHRONIZATION
+  // =========================================================
 
   void _listenOrders() {
-    // Customers see their own orders. Staff see all orders.
+    // Staff can see all orders.
+    // Regular users can only see their own orders.
+
     final Query<Map<String, dynamic>> query = isStaff
         ? _db.collection('orders')
-        : _db.collection('orders').where('userId', isEqualTo: _uid);
+        : _db
+            .collection('orders')
+            .where('userId', isEqualTo: _uid);
 
-    _ordersSub = query.snapshots().listen((snap) {
-      final list =
-          snap.docs.map((d) => OrderTicket.fromMap(d.data())).toList();
+    _ordersSub = query.snapshots().listen(
+      (snapshot) {
+        final list = snapshot.docs
+            .map(
+              (doc) => OrderTicket.fromMap(doc.data()),
+            )
+            .toList();
 
-      list.sort((a, b) => b.dateCreated.compareTo(a.dateCreated));
+        list.sort(
+          (a, b) => b.dateCreated.compareTo(a.dateCreated),
+        );
 
-      _tickets
-        ..clear()
-        ..addAll(list);
+        _tickets
+          ..clear()
+          ..addAll(list);
 
-      notifyListeners();
-    }, onError: _logError);
+        notifyListeners();
+      },
+      onError: _logError,
+    );
   }
 
-  // FAVORITES (saved on this device, separate for each user)
+  // =========================================================
+  // FAVORITES
+  // =========================================================
 
   String get _favoritesKey => 'favorites_$_uid';
 
@@ -272,8 +476,13 @@ class FoodToGoViewModel extends ChangeNotifier {
 
     try {
       final List decoded = jsonDecode(data);
-      _favorites.addAll(decoded.map((id) => id.toString()));
-    } catch (_) {
+
+      _favorites.addAll(
+        decoded.map((id) => id.toString()),
+      );
+    } catch (error) {
+      debugPrint('Unable to load favorites: $error');
+
       _favorites.clear();
     }
   }
@@ -293,7 +502,9 @@ class FoodToGoViewModel extends ChangeNotifier {
     );
   }
 
+  // =========================================================
   // TEMPORARY CART
+  // =========================================================
 
   Future<void> startDraft(FoodItem food) async {
     _draftCart.clear();
@@ -310,14 +521,17 @@ class FoodToGoViewModel extends ChangeNotifier {
 
   void increaseDraftQuantity() {
     final item = draftCartItem;
+
     if (item == null) return;
 
     item.quantity++;
+
     notifyListeners();
   }
 
   void decreaseDraftQuantity() {
     final item = draftCartItem;
+
     if (item == null) return;
 
     if (item.quantity > 1) {
@@ -329,41 +543,59 @@ class FoodToGoViewModel extends ChangeNotifier {
 
   void discardDraft() {
     _draftCart.clear();
+
     notifyListeners();
   }
 
   Future<void> commitDraftToCart() async {
     final item = draftCartItem;
+
     if (item == null) return;
 
     _draftCart.clear();
-    _setQuantity(item.food.id, item.quantity);
+
+    _setQuantity(
+      item.food.id,
+      item.quantity,
+    );
   }
 
+  // =========================================================
   // MAIN CART
+  // =========================================================
 
   Future<void> addToCart(FoodItem food) async {
     if (!food.isAvailable) return;
-    _setQuantity(food.id, (_cartQty[food.id] ?? 0) + 1);
+
+    _setQuantity(
+      food.id,
+      (_cartQty[food.id] ?? 0) + 1,
+    );
   }
 
   Future<void> increaseQuantity(String foodId) async {
-    final qty = _cartQty[foodId];
-    if (qty == null) return;
-    _setQuantity(foodId, qty + 1);
+    final quantity = _cartQty[foodId];
+
+    if (quantity == null) return;
+
+    _setQuantity(foodId, quantity + 1);
   }
 
   Future<void> decreaseQuantity(String foodId) async {
-    final qty = _cartQty[foodId];
-    if (qty == null) return;
-    _setQuantity(foodId, qty - 1);
+    final quantity = _cartQty[foodId];
+
+    if (quantity == null) return;
+
+    _setQuantity(foodId, quantity - 1);
   }
 
   Future<void> removeFromCart(String foodId) async {
     _setQuantity(foodId, 0);
   }
 
+  // =========================================================
   // THEME
+  // =========================================================
 
   Future<void> toggleDarkMode(bool value) async {
     isDarkMode = value;
@@ -373,10 +605,24 @@ class FoodToGoViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ORDER GENERATION
+  // =========================================================
+  // ORDER GENERATION AND PAYMENT
+  // =========================================================
 
-  Future<OrderTicket?> placeOrder() async {
-    if (_cart.isEmpty || hasUnavailableItems) return null;
+  Future<OrderTicket?> placeOrder({
+    String paymentMethod = counterPayment,
+  }) async {
+    // Validate the cart.
+
+    if (_cart.isEmpty || hasUnavailableItems) {
+      return null;
+    }
+
+    // Validate payment selection.
+
+    if (!paymentMethods.contains(paymentMethod)) {
+      throw ArgumentError('Invalid payment method.');
+    }
 
     final now = DateTime.now();
 
@@ -394,45 +640,74 @@ class FoodToGoViewModel extends ChangeNotifier {
         );
       }).toList(),
       total: totalPrice,
+      paymentMethod: paymentMethod,
     );
 
-    // Save the order and clear the cart in one batch.
+    // Save ticket and clear cart in one Firestore batch.
+
     final batch = _db.batch();
-    batch.set(_db.collection('orders').doc(ticket.ticketId), ticket.toMap());
-    for (final foodId in _cartQty.keys) {
-      batch.delete(_cartCol.doc(foodId));
+
+    batch.set(
+      _db.collection('orders').doc(ticket.ticketId),
+      ticket.toMap(),
+    );
+
+    for (final foodId in _cartQty.keys.toList()) {
+      batch.delete(
+        _cartCol.doc(foodId),
+      );
     }
-    batch.commit().catchError(_logError);
+
+    // Wait for Firestore to confirm the write.
+    await batch.commit();
+
+    // Update local application state after successful save.
 
     _tickets.insert(0, ticket);
+
     _cartQty.clear();
-    _rebuildCart();
+    _cart.clear();
+
+    notifyListeners();
 
     return ticket;
   }
 
-  // TICKETS
+  // =========================================================
+  // TICKET MANAGEMENT
+  // =========================================================
 
   OrderTicket? _findTicket(String ticketId) {
     for (final ticket in _tickets) {
-      if (ticket.ticketId == ticketId) return ticket;
+      if (ticket.ticketId == ticketId) {
+        return ticket;
+      }
     }
+
     return null;
   }
 
-  DocumentReference<Map<String, dynamic>> _orderDoc(String ticketId) =>
-      _db.collection('orders').doc(ticketId);
+  DocumentReference<Map<String, dynamic>> _orderDoc(
+    String ticketId,
+  ) {
+    return _db.collection('orders').doc(ticketId);
+  }
 
   Future<void> cycleTicketStatus(String ticketId) async {
     final ticket = _findTicket(ticketId);
+
     if (ticket == null || ticket.isArchived) return;
 
     final currentIndex = ticketStatuses.indexOf(ticket.status);
+
     final nextIndex = currentIndex == -1
         ? 0
         : (currentIndex + 1) % ticketStatuses.length;
 
-    await updateTicketStatus(ticketId, ticketStatuses[nextIndex]);
+    await updateTicketStatus(
+      ticketId,
+      ticketStatuses[nextIndex],
+    );
   }
 
   Future<void> updateTicketStatus(
@@ -440,41 +715,65 @@ class FoodToGoViewModel extends ChangeNotifier {
     String newStatus,
   ) async {
     final ticket = _findTicket(ticketId);
+
     if (ticket == null || ticket.isArchived) return;
+
     if (!ticketStatuses.contains(newStatus)) return;
 
-    ticket.status = newStatus;
-    notifyListeners();
+    await _orderDoc(ticketId).update({
+      'status': newStatus,
+    });
 
-    _orderDoc(ticketId).update({'status': newStatus}).catchError(_logError);
+    ticket.status = newStatus;
+
+    notifyListeners();
   }
 
-  // SOFT DELETE: hidden from Active Tickets.
+  // SOFT DELETE
+
   Future<void> archiveTicket(String ticketId) async {
     final ticket = _findTicket(ticketId);
+
     if (ticket == null) return;
 
-    ticket.isArchived = true;
-    notifyListeners();
+    await _orderDoc(ticketId).update({
+      'isArchived': true,
+    });
 
-    _orderDoc(ticketId).update({'isArchived': true}).catchError(_logError);
+    ticket.isArchived = true;
+
+    notifyListeners();
   }
+
+  // RESTORE
 
   Future<void> restoreTicket(String ticketId) async {
     final ticket = _findTicket(ticketId);
+
     if (ticket == null) return;
 
-    ticket.isArchived = false;
-    notifyListeners();
+    await _orderDoc(ticketId).update({
+      'isArchived': false,
+    });
 
-    _orderDoc(ticketId).update({'isArchived': false}).catchError(_logError);
+    ticket.isArchived = false;
+
+    notifyListeners();
   }
 
-  // HARD DELETE
-  Future<void> deleteTicket(String ticketId) async {
-    _tickets.removeWhere((ticket) => ticket.ticketId == ticketId);
-    notifyListeners();
+  // PERMANENT DELETE
 
-    _orderDoc(ticketId).delete().catchError(_logError);
+  Future<void> deleteTicket(String ticketId) async {
+    final ticket = _findTicket(ticketId);
+
+    if (ticket == null) return;
+
+    await _orderDoc(ticketId).delete();
+
+    _tickets.removeWhere(
+      (ticket) => ticket.ticketId == ticketId,
+    );
+
+    notifyListeners();
   }
 }

@@ -1,11 +1,13 @@
+
 class FoodItem {
   final String id;
   final String name;
-  final String outlet; // outlet display name
+  final String outlet;
   final String outletId;
   final double price;
   final String description;
   final bool isAvailable;
+  final int orderCount;
 
   const FoodItem({
     required this.id,
@@ -15,6 +17,7 @@ class FoodItem {
     required this.price,
     required this.description,
     this.isAvailable = true,
+    this.orderCount = 0,
   });
 
   factory FoodItem.fromFirestore({
@@ -31,6 +34,7 @@ class FoodItem {
       price: ((data['price'] ?? 0) as num).toDouble(),
       description: (data['description'] ?? '') as String,
       isAvailable: (data['isAvailable'] ?? true) as bool,
+      orderCount: ((data['orderCount'] ?? 0) as num).toInt(),
     );
   }
 }
