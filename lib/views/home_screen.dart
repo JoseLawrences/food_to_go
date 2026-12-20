@@ -1,19 +1,18 @@
+
 import 'package:flutter/material.dart';
 
+import '../models/food_item.dart';
+import '../models/user_profile.dart';
 import '../services/auth_service.dart';
 import '../viewmodels/food_to_go_viewmodel.dart';
 import '../widgets/low_fi_card.dart';
-
-import 'menu_screen.dart';
-import 'cart_screen.dart';
-import 'favorites_screen.dart';
-import 'tickets_screen.dart';
-import 'settings_screen.dart';
-import '../views/manage_menu_screen.dart';
 import '../views/manage_outlets_screen.dart';
 
-import '../models/user_profile.dart';
-import '../services/user_service.dart';
+import 'account_screen.dart';
+import 'cart_screen.dart';
+import 'favorites_screen.dart';
+import 'menu_screen.dart';
+import 'tickets_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final FoodToGoViewModel viewModel;
@@ -43,13 +42,25 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _openMenu(String outlet) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MenuScreen(
+          viewModel: widget.viewModel,
+          outlet: outlet,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = [
       _buildDashboard(),
       FavoritesScreen(viewModel: widget.viewModel),
       TicketsScreen(viewModel: widget.viewModel),
-      SettingsScreen(viewModel: widget.viewModel),
+      AccountScreen(viewModel: widget.viewModel),
     ];
 
     return Scaffold(
@@ -82,9 +93,9 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'My Tickets',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.settings_outlined),
-            activeIcon: Icon(Icons.settings),
-            label: 'Settings',
+            icon: Icon(Icons.account_circle_outlined),
+            activeIcon: Icon(Icons.account_circle),
+            label: 'My Account',
           ),
         ],
       ),
@@ -122,148 +133,364 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Hello, ${widget.profile.fullName}',
-              style: const TextStyle(
-                fontSize: 23,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Choose your favorite food and order ahead.',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 24),
+      body: AnimatedBuilder(
+        animation: widget.viewModel,
+        builder: (context, child) {
+          final profile =
+              widget.viewModel.profile ?? widget.profile;
 
-            if (widget.profile.isStaff) ...[
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.store),
-                  label: const Text('Manage Outlets'),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => ManageOutletsScreen(
-                          viewModel: widget.viewModel,
-                          profile: widget.profile,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
+          final bestSellers =
+              widget.viewModel.bestSellerFoods;
 
-            const SizedBox(height: 24),
+          final favorites =
+              widget.viewModel.favoriteFoods.take(3).toList();
 
-            const Text(
-              'AVAILABLE OUTLETS',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
+          final outlets = widget.viewModel.outlets;
 
-            // TWO-COLUMN OUTLET GRID
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // USER PROFILE GREETING
 
-            AnimatedBuilder(
-              animation: widget.viewModel,
-              builder: (context, child) {
-                final outlets = widget.viewModel.outlets;
-
-                if (outlets.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 24),
-                    child: Center(
-                      child: Text('No outlets available yet.'),
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 25,
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHighest,
+                      backgroundImage: profile.photoUrl.isNotEmpty
+                          ? NetworkImage(profile.photoUrl)
+                          : null,
+                      child: profile.photoUrl.isEmpty
+                          ? const Icon(
+                              Icons.person,
+                              size: 28,
+                            )
+                          : null,
                     ),
-                  );
-                }
-
-                return GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: outlets.length,
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                    childAspectRatio: 0.85,
-                  ),
-                  itemBuilder: (context, index) {
-                    final outlet = outlets[index];
-
-                    return LowFiCard(
+                    const SizedBox(width: 12),
+                    Expanded(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment:
+                            CrossAxisAlignment.start,
                         children: [
-                          const Expanded(
-                            child: SizedBox(
-                              width: double.infinity,
-                              child: WireframeImage(),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
                           Text(
-                            outlet,
+                            'Hello, ${profile.displayName}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 16,
+                              fontSize: 21,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          const SizedBox(height: 4),
                           Text(
-                            'View available food and drinks.',
-                            maxLines: 2,
+                            'Choose your food and order ahead.',
                             style: TextStyle(
-                              fontSize: 11,
                               color: Theme.of(context)
                                   .colorScheme
                                   .onSurfaceVariant,
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton(
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => MenuScreen(
-                                      viewModel: widget.viewModel,
-                                      outlet: outlet,
-                                    ),
-                                  ),
-                                );
-                              },
-                              child: const Text('View Menu'),
-                            ),
-                          ),
                         ],
                       ),
-                    );
-                  },
-                );
-              },
-            ),          
-          ],
+                    ),
+                  ],
+                ),
+
+                // STAFF MANAGEMENT
+
+                if (profile.isStaff) ...[
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.store),
+                      label: const Text('Manage Outlets'),
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ManageOutletsScreen(
+                              viewModel: widget.viewModel,
+                              profile: profile,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+
+                const SizedBox(height: 24),
+
+                // BEST SELLERS
+
+                _sectionTitle('BEST SELLERS'),
+
+                const SizedBox(height: 4),
+
+                Text(
+                  'Top 3 popular food based on recorded orders.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+
+                const SizedBox(height: 10),
+
+                if (bestSellers.isEmpty)
+                  const _EmptySectionText(
+                    text:
+                        'Popular foods will appear after orders are placed.',
+                  )
+                else
+                  _FoodMiniList(
+                    foods: bestSellers,
+                    onTap: (food) => _openMenu(food.outlet),
+                    showPopularity: true,
+                  ),
+
+                const SizedBox(height: 22),
+
+                // FIRST THREE FAVORITES
+
+                _sectionTitle('YOUR FIRST 3 FAVORITES'),
+
+                const SizedBox(height: 10),
+
+                if (favorites.isEmpty)
+                  const _EmptySectionText(
+                    text:
+                        'Add foods to Favorites to see them here.',
+                  )
+                else
+                  _FoodMiniList(
+                    foods: favorites,
+                    onTap: (food) => _openMenu(food.outlet),
+                  ),
+
+                const SizedBox(height: 22),
+
+                // AVAILABLE OUTLETS
+
+                _sectionTitle('AVAILABLE OUTLETS'),
+
+                const SizedBox(height: 10),
+
+                if (outlets.isEmpty)
+                  const _EmptySectionText(
+                    text: 'No outlets available yet.',
+                  )
+                else
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final columns =
+                          constraints.maxWidth >= 600 ? 3 : 2;
+
+                      return GridView.builder(
+                        shrinkWrap: true,
+                        physics:
+                            const NeverScrollableScrollPhysics(),
+                        itemCount: outlets.length,
+                        gridDelegate:
+                            SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: columns,
+                          crossAxisSpacing: 10,
+                          mainAxisSpacing: 10,
+                          childAspectRatio: 1.42,
+                        ),
+                        itemBuilder: (context, index) {
+                          final outlet = outlets[index];
+
+                          return LowFiCard(
+                            child: Column(
+                              mainAxisAlignment:
+                                  MainAxisAlignment.center,
+                              crossAxisAlignment:
+                                  CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.storefront_outlined,
+                                      size: 19,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        outlet,
+                                        maxLines: 1,
+                                        overflow:
+                                            TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight:
+                                              FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 5),
+
+                                Text(
+                                  '${widget.viewModel.foodsForOutlet(outlet).length} menu items',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall,
+                                ),
+
+                                const SizedBox(height: 7),
+
+                                SizedBox(
+                                  height: 32,
+                                  width: double.infinity,
+                                  child: OutlinedButton(
+                                    onPressed: () =>
+                                        _openMenu(outlet),
+                                    style:
+                                        OutlinedButton.styleFrom(
+                                      padding:
+                                          const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                      ),
+                                      visualDensity:
+                                          VisualDensity.compact,
+                                    ),
+                                    child: const Text(
+                                      'View Menu',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String title) {
+    return Text(
+      title,
+      style: const TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.bold,
+        letterSpacing: 0.3,
+      ),
+    );
+  }
+}
+
+// EMPTY SECTION
+
+class _EmptySectionText extends StatelessWidget {
+  final String text;
+
+  const _EmptySectionText({
+    required this.text,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: Theme.of(context)
+              .colorScheme
+              .onSurfaceVariant,
         ),
+      ),
+    );
+  }
+}
+
+// BEST SELLER AND FAVORITE FOOD CARDS
+
+class _FoodMiniList extends StatelessWidget {
+  final List<FoodItem> foods;
+  final ValueChanged<FoodItem> onTap;
+  final bool showPopularity;
+
+  const _FoodMiniList({
+    required this.foods,
+    required this.onTap,
+    this.showPopularity = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 104,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: foods.length,
+        separatorBuilder: (_, __) =>
+            const SizedBox(width: 10),
+        itemBuilder: (context, index) {
+          final food = foods[index];
+
+          return SizedBox(
+            width: 190,
+            child: InkWell(
+              onTap: () => onTap(food),
+              child: LowFiCard(
+                child: Column(
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      food.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      food.outlet,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall,
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      showPopularity
+                          ? '${food.orderCount} orders  •  PHP ${food.price.toStringAsFixed(2)}'
+                          : 'PHP ${food.price.toStringAsFixed(2)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

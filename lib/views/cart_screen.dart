@@ -13,6 +13,140 @@ class CartScreen extends StatelessWidget {
     required this.viewModel,
   });
 
+  Future<void> _showPaymentOptions(
+    BuildContext context,
+  ) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              20, 8, 20, 24,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'CHOOSE PAYMENT METHOD',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
+                const Text(
+                  'Select how you want to pay for this order.',
+                ),
+
+                const SizedBox(height: 16),
+
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.phone_android),
+                  label: const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: Text('Online Payment'),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(sheetContext);
+                    _confirmOnlinePayment(context);
+                  },
+                ),
+
+                const SizedBox(height: 8),
+
+                ElevatedButton.icon(
+                  icon: const Icon(
+                    Icons.storefront_outlined,
+                  ),
+                  label: const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: Text('Counter Payment'),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(sheetContext);
+
+                    _placeOrder(
+                      context,
+                      'Counter Payment',
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _confirmOnlinePayment(
+    BuildContext context,
+  ) async {
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text(
+            'Online Payment Placeholder',
+          ),
+          content: const Text(
+            'Online payment is not available yet. '
+            'No payment will be charged. '
+            'You can still place this order with '
+            'Online Payment marked as pending.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text('Go Back'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('Continue'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (proceed == true && context.mounted) {
+      await _placeOrder(
+        context,
+        'Online Payment (Pending)',
+      );
+    }
+  }
+
+  Future<void> _placeOrder(
+    BuildContext context,
+    String paymentMethod,
+  ) async {
+    final ticket = await viewModel.placeOrder(
+      paymentMethod: paymentMethod,
+    );
+
+    if (!context.mounted || ticket == null) return;
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ConfirmationScreen(
+          ticket: ticket,
+          viewModel: viewModel,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -35,12 +169,16 @@ class CartScreen extends StatelessWidget {
                       Icons.shopping_cart_outlined,
                       size: 55,
                     ),
+
                     const SizedBox(height: 12),
+
                     const Text(
                       'Your cart is empty.',
                       style: TextStyle(fontSize: 18),
                     ),
+
                     const SizedBox(height: 12),
+
                     OutlinedButton(
                       onPressed: () {
                         Navigator.pop(context);
@@ -55,6 +193,8 @@ class CartScreen extends StatelessWidget {
 
           return Column(
             children: [
+              // CART ITEMS
+
               Expanded(
                 child: ListView.builder(
                   padding: const EdgeInsets.all(16),
@@ -63,21 +203,24 @@ class CartScreen extends StatelessWidget {
                     final item = items[index];
 
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.only(
+                        bottom: 12,
+                      ),
                       child: LowFiCard(
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment:
+                              CrossAxisAlignment.start,
                           children: [
-                            // FOOD NAME AND REMOVE X
-
                             Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                              crossAxisAlignment:
+                                  CrossAxisAlignment.start,
                               children: [
                                 Expanded(
                                   child: Text(
                                     item.food.name,
                                     style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
+                                      fontWeight:
+                                          FontWeight.bold,
                                       fontSize: 17,
                                     ),
                                   ),
@@ -86,9 +229,11 @@ class CartScreen extends StatelessWidget {
                                 IconButton(
                                   tooltip: 'Remove item',
                                   padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(),
+                                  constraints:
+                                      const BoxConstraints(),
                                   onPressed: () async {
-                                    await viewModel.removeFromCart(
+                                    await viewModel
+                                        .removeFromCart(
                                       item.food.id,
                                     );
                                   },
@@ -131,6 +276,7 @@ class CartScreen extends StatelessWidget {
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
+
                                 Text(
                                   'PHP ${item.subtotal.toStringAsFixed(2)}',
                                   style: const TextStyle(
@@ -148,7 +294,7 @@ class CartScreen extends StatelessWidget {
                 ),
               ),
 
-              // MAIN CART TOTAL AND CHECKOUT
+              // TOTAL AND PAYMENT BUTTON
 
               Container(
                 width: double.infinity,
@@ -161,7 +307,8 @@ class CartScreen extends StatelessWidget {
                   ),
                 ),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  crossAxisAlignment:
+                      CrossAxisAlignment.stretch,
                   children: [
                     Text(
                       'Total: PHP ${viewModel.totalPrice.toStringAsFixed(2)}',
@@ -175,34 +322,26 @@ class CartScreen extends StatelessWidget {
                       const Padding(
                         padding: EdgeInsets.only(top: 6),
                         child: Text(
-                          'Some items are sold out. Remove them to place your order.',
-                          style: TextStyle(color: Colors.red),
+                          'Some items are sold out. '
+                          'Remove them to proceed.',
+                          style: TextStyle(
+                            color: Colors.red,
+                          ),
                         ),
                       ),
 
                     const SizedBox(height: 12),
 
                     ElevatedButton(
-                      onPressed: viewModel.hasUnavailableItems
-                          ? null
-                          : () async {
-                              final ticket = await viewModel.placeOrder();
-
-                              if (!context.mounted || ticket == null) return;
-
-                              Navigator.pushReplacement(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => ConfirmationScreen(
-                                    ticket: ticket,
-                                    viewModel: viewModel,
-                                  ),
-                                ),
-                              );
-                            },
+                      onPressed:
+                          viewModel.hasUnavailableItems
+                              ? null
+                              : () {
+                                  _showPaymentOptions(context);
+                                },
                       child: const Padding(
                         padding: EdgeInsets.all(14),
-                        child: Text('Place Order'),
+                        child: Text('Proceed to Payment'),
                       ),
                     ),
                   ],
